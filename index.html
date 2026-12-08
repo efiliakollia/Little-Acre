@@ -1,0 +1,2695 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#a9ddfa">
+  <title>Little Acre — A tiny pixel-world adventure</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+
+    body {
+      display: grid;
+      place-items: center;
+      background: linear-gradient(160deg, #a9ddfa 0%, #d2e8dd 57%, #648c54 100%);
+    }
+
+    .game {
+      position: relative;
+      width: min(100vw, 177.778vh);
+      height: min(100vh, 56.25vw);
+      overflow: hidden;
+      background: #a9ddfa;
+      isolation: isolate;
+      box-shadow: 0 24px 90px rgb(34 70 49 / 23%);
+    }
+
+    .game.memory-active .topbar,
+    .game.memory-active .bottom-ui { visibility: hidden; }
+    .game.quiz-active .topbar,
+    .game.quiz-active .bottom-ui,
+    .game.quiz-active .inventory,
+    .game.quiz-active .health-ui,
+    .game.wordle-active .topbar,
+    .game.wordle-active .bottom-ui,
+    .game.wordle-active .inventory,
+    .game.wordle-active .health-ui,
+    .game.dragon-active .topbar,
+    .game.dragon-active .bottom-ui,
+    .game.dragon-active .inventory,
+    .game.dragon-active .health-ui,
+    .game.victory-active .topbar,
+    .game.victory-active .bottom-ui,
+    .game.victory-active .inventory,
+    .game.victory-active .health-ui,
+    .game.player-dead .topbar,
+    .game.player-dead .bottom-ui,
+    .game.player-dead .inventory,
+    .game.player-dead .health-ui { visibility: hidden; }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    .topbar {
+      position: absolute;
+      inset: 20px 24px auto;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #355849;
+      text-shadow: 0 1px 0 rgb(255 255 255 / 55%);
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 34px;
+      height: 34px;
+      place-items: center;
+      border: 1px solid rgb(255 255 255 / 75%);
+      border-radius: 12px;
+      background: rgb(255 255 255 / 58%);
+      box-shadow: 0 3px 12px rgb(57 94 63 / 9%);
+      font-size: 19px;
+    }
+
+    .sprout {
+      width: 4px;
+      height: 10px;
+      background: #527d49;
+      box-shadow: -4px -4px 0 #91b96c, 4px -6px 0 #78a85e;
+    }
+
+    .brand-name {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: .16em;
+    }
+
+    .brand-caption {
+      margin-top: 3px;
+      color: #577660;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    .day-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 13px;
+      border: 1px solid rgb(255 255 255 / 80%);
+      border-radius: 999px;
+      background: rgb(255 255 255 / 64%);
+      color: #42644d;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: .12em;
+      box-shadow: 0 3px 12px rgb(57 94 63 / 8%);
+    }
+
+    .sun-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #f3bb64;
+      box-shadow: 0 0 9px rgb(243 187 100 / 70%);
+    }
+
+    .sun-dot.night {
+      background: #c8d7f0;
+      box-shadow: 0 0 9px rgb(200 215 240 / 65%);
+    }
+
+    .bottom-ui {
+      position: absolute;
+      inset: auto 24px 19px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .hint {
+      max-width: 290px;
+      padding: 11px 14px;
+      border: 1px solid rgb(255 255 255 / 74%);
+      border-radius: 14px;
+      background: rgb(250 252 238 / 76%);
+      color: #476448;
+      box-shadow: 0 4px 16px rgb(49 76 48 / 10%);
+    }
+
+    .hint-title {
+      margin-bottom: 6px;
+      color: #769069;
+      font-size: 8px;
+      font-weight: 800;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+
+    .keys {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .key-group { display: flex; align-items: center; gap: 4px; }
+
+    kbd {
+      display: inline-grid;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 5px;
+      place-items: center;
+      border: 1px solid #d5dfc9;
+      border-bottom-width: 2px;
+      border-radius: 6px;
+      background: #fffef6;
+      color: #536e51;
+      font-family: inherit;
+      font-size: 9px;
+      font-weight: 800;
+    }
+
+    .key-label { white-space: nowrap; }
+
+    .sound-note {
+      padding: 8px 11px;
+      border: 1px solid rgb(255 255 255 / 67%);
+      border-radius: 999px;
+      background: rgb(250 252 238 / 58%);
+      color: #587254;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: .05em;
+    }
+
+    .inventory {
+      position: absolute;
+      z-index: 4;
+      bottom: 13px;
+      left: 50%;
+      display: flex;
+      gap: 4px;
+      transform: translateX(-50%);
+      pointer-events: auto;
+    }
+
+    .inventory[hidden],
+    .note-overlay[hidden] { display: none !important; }
+
+    .inventory::before {
+      position: absolute;
+      bottom: calc(100% + 4px);
+      left: 50%;
+      padding: 3px 6px;
+      border-radius: 4px;
+      background: rgb(37 52 43 / 72%);
+      color: #fff2cc;
+      content: "1–6 SELECT · PRESS AGAIN TO UNEQUIP";
+      font-size: 7px;
+      font-weight: 800;
+      letter-spacing: .06em;
+      transform: translateX(-50%);
+      white-space: nowrap;
+    }
+
+    .inventory-slot {
+      position: relative;
+      display: grid;
+      width: 35px;
+      height: 39px;
+      place-items: center;
+      border: 2px solid #76583a;
+      border-radius: 5px;
+      background: rgb(248 233 196 / 92%);
+      box-shadow: inset 0 0 0 2px rgb(255 255 255 / 44%), 0 2px 6px rgb(33 47 37 / 22%);
+      color: #536348;
+      cursor: pointer;
+    }
+
+    .inventory-slot.selected {
+      border-color: #f0c75d;
+      background: #fff3c9;
+      box-shadow: 0 0 0 2px rgb(255 240 175 / 58%), 0 0 12px rgb(255 222 132 / 70%);
+      transform: translateY(-4px);
+    }
+
+    .slot-number {
+      position: absolute;
+      top: 1px;
+      left: 3px;
+      font-size: 8px;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .slot-icon { position: relative; display: block; width: 20px; height: 23px; }
+
+    .slot-icon.sword::before {
+      position: absolute;
+      top: 2px;
+      left: 9px;
+      width: 3px;
+      height: 14px;
+      background: #9db8bf;
+      box-shadow: 3px -3px 0 #dce8df, -1px 5px 0 #dce8df;
+      content: "";
+    }
+
+    .slot-icon.sword::after {
+      position: absolute;
+      top: 13px;
+      left: 5px;
+      width: 12px;
+      height: 3px;
+      background: #bd9855;
+      box-shadow: 3px 3px 0 #76513c;
+      content: "";
+    }
+
+    .slot-icon.note {
+      width: 14px;
+      height: 18px;
+      border: 2px solid #9a7548;
+      background: repeating-linear-gradient(to bottom, #fff4d2 0 3px, #d5bd8d 3px 4px);
+      box-shadow: 2px 2px 0 #c6a674;
+    }
+
+    .note-overlay {
+      position: absolute;
+      z-index: 8;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      background: rgb(19 32 48 / 72%);
+    }
+
+    .letter {
+      position: relative;
+      width: min(440px, 100%);
+      max-height: 100%;
+      overflow: auto;
+      padding: 28px 30px 24px;
+      border: 5px solid #765638;
+      outline: 2px solid #dfbf82;
+      background: #f4e4bd;
+      box-shadow: 0 12px 40px rgb(10 19 29 / 50%), inset 0 0 0 3px #dfc997;
+      color: #4c493b;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 14px;
+      line-height: 1.48;
+    }
+
+    .letter h2 {
+      margin: 0 0 16px;
+      color: #415b43;
+      font-size: 20px;
+    }
+
+    .letter p { margin: 0 0 12px; }
+    .letter p:last-child { margin-bottom: 0; color: #694d2f; }
+
+    .note-close {
+      position: absolute;
+      top: 8px;
+      right: 9px;
+      width: 28px;
+      height: 28px;
+      border: 2px solid #a38052;
+      background: #fff3d4;
+      color: #62472f;
+      font: 700 17px/1 monospace;
+      cursor: pointer;
+    }
+
+    .health-ui {
+      position: absolute;
+      z-index: 3;
+      top: 62px;
+      left: 24px;
+      display: flex;
+      min-width: 154px;
+      flex-direction: column;
+      gap: 5px;
+      padding: 8px 10px;
+      border: 1px solid rgb(255 255 255 / 75%);
+      border-radius: 9px;
+      background: rgb(250 252 238 / 83%);
+      color: #536348;
+      font-size: 8px;
+      font-weight: 900;
+      letter-spacing: .12em;
+      box-shadow: 0 3px 12px rgb(57 63 48 / 18%);
+    }
+
+    .health-ui[hidden],
+    .quiz-overlay[hidden],
+    .death-overlay[hidden] { display: none !important; }
+
+    .health-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+    .health-track {
+      height: 9px;
+      overflow: hidden;
+      border: 1px solid #735842;
+      border-radius: 5px;
+      background: #d3c4a5;
+    }
+
+    .health-fill {
+      width: 100%;
+      height: 100%;
+      background: #6fae62;
+      transition: width .18s linear, background-color .18s linear;
+    }
+
+    .health-fill.low { background: #d65b4e; }
+
+    .foe-status {
+      color: #9c493e;
+      font-size: 7px;
+      letter-spacing: .09em;
+      text-align: center;
+    }
+
+    .quiz-overlay,
+    .death-overlay {
+      position: absolute;
+      z-index: 10;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      background: rgb(17 29 44 / 78%);
+    }
+
+    .quiz-panel,
+    .death-panel {
+      width: min(420px, 100%);
+      max-height: 100%;
+      overflow: auto;
+      padding: 22px;
+      border: 4px solid #765638;
+      outline: 2px solid #dfbf82;
+      border-radius: 8px;
+      background: #f4e4bd;
+      box-shadow: 0 12px 40px rgb(10 19 29 / 50%), inset 0 0 0 3px #dfc997;
+      color: #4c493b;
+      text-align: center;
+    }
+
+    .quiz-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      color: #476448;
+      font-size: 9px;
+      font-weight: 900;
+      letter-spacing: .12em;
+    }
+
+    .quiz-timer {
+      padding: 5px 8px;
+      border: 1px solid #b89a64;
+      border-radius: 5px;
+      background: #fff3d4;
+      color: #8d533c;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .quiz-progress {
+      margin: 14px 0 6px;
+      color: #8b7854;
+      font-size: 8px;
+      font-weight: 800;
+      letter-spacing: .12em;
+    }
+
+    .quiz-question {
+      margin: 0 0 14px;
+      color: #405b43;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 19px;
+      line-height: 1.3;
+    }
+
+    .quiz-choices { display: grid; gap: 7px; }
+
+    .quiz-choice {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 38px;
+      padding: 7px 10px;
+      border: 2px solid #c3a675;
+      border-radius: 5px;
+      background: #fff5dc;
+      color: #4c493b;
+      font: 700 12px "Trebuchet MS", "Segoe UI", sans-serif;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .quiz-choice:hover,
+    .quiz-choice:focus-visible {
+      border-color: #718b58;
+      background: #eef0d2;
+      outline: none;
+    }
+
+    .quiz-choice kbd { flex: 0 0 23px; }
+
+    .quiz-instructions {
+      margin: 12px 0 0;
+      color: #7a6a4e;
+      font-size: 9px;
+      font-weight: 700;
+    }
+
+    .death-title {
+      margin: 0 0 8px;
+      color: #944b3f;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 26px;
+    }
+
+    .death-message { margin: 0 0 18px; font-size: 12px; }
+
+    .restart-button {
+      padding: 10px 18px;
+      border: 2px solid #536e51;
+      border-radius: 6px;
+      background: #6f935c;
+      color: #fff9e6;
+      font: 800 12px "Trebuchet MS", "Segoe UI", sans-serif;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #496246;
+    }
+
+    .restart-button:hover,
+    .restart-button:focus-visible { background: #597c4f; outline: 2px solid #e7ce88; }
+
+    .wordle-overlay,
+    .dragon-overlay,
+    .victory-overlay {
+      position: absolute;
+      z-index: 11;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 14px;
+      background: rgb(17 29 44 / 82%);
+    }
+
+    .wordle-overlay[hidden],
+    .dragon-overlay[hidden],
+    .victory-overlay[hidden] { display: none !important; }
+
+    .wordle-panel,
+    .dragon-panel,
+    .victory-panel {
+      width: min(440px, 100%);
+      max-height: 100%;
+      overflow: auto;
+      padding: 18px 22px;
+      border: 4px solid #765638;
+      outline: 2px solid #dfbf82;
+      border-radius: 8px;
+      background: #f4e4bd;
+      box-shadow: 0 12px 40px rgb(10 19 29 / 50%), inset 0 0 0 3px #dfc997;
+      color: #4c493b;
+      text-align: center;
+    }
+
+    .wordle-title,
+    .dragon-title {
+      margin: 0;
+      color: #405b43;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 22px;
+    }
+
+    .wordle-description,
+    .dragon-description {
+      margin: 7px 0 10px;
+      color: #7a6a4e;
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 1.45;
+    }
+
+    .wordle-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 36px);
+      grid-template-rows: repeat(5, 36px);
+      justify-content: center;
+      gap: 5px;
+      margin: 12px auto;
+    }
+
+    .wordle-cell {
+      display: grid;
+      place-items: center;
+      border: 2px solid #bba67e;
+      background: #fff8e6;
+      color: #493f32;
+      font-size: 17px;
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+
+    .wordle-cell.filled { border-color: #88744f; }
+    .wordle-cell.correct { border-color: #5b8253; background: #6e9a61; color: #fff9e6; }
+    .wordle-cell.present { border-color: #ac8744; background: #c3a354; color: #fff9e6; }
+    .wordle-cell.absent { border-color: #66706b; background: #77817b; color: #fff9e6; }
+
+    .wordle-message {
+      min-height: 16px;
+      margin: 4px 0 8px;
+      color: #80543c;
+      font-size: 10px;
+      font-weight: 800;
+    }
+
+    .wordle-keyboard { display: grid; gap: 5px; }
+    .wordle-key-row { display: flex; justify-content: center; gap: 3px; }
+
+    .wordle-key {
+      min-width: 20px;
+      height: 32px;
+      flex: 1 1 0;
+      padding: 0 3px;
+      border: 1px solid #a68d64;
+      border-radius: 4px;
+      background: #e4d3ad;
+      color: #4c493b;
+      font: 800 10px "Trebuchet MS", "Segoe UI", sans-serif;
+      cursor: pointer;
+    }
+
+    .wordle-key.wide { flex: 1.6 1 0; font-size: 8px; }
+    .wordle-key.correct { background: #6e9a61; color: #fff9e6; }
+    .wordle-key.present { background: #c3a354; color: #fff9e6; }
+    .wordle-key.absent { background: #77817b; color: #fff9e6; }
+
+    .dragon-panel { width: min(460px, 100%); }
+
+    .dragon-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      color: #8c483a;
+      font-size: 9px;
+      font-weight: 900;
+      letter-spacing: .12em;
+    }
+
+    .dragon-timer {
+      padding: 5px 8px;
+      border: 1px solid #b89a64;
+      border-radius: 5px;
+      background: #fff3d4;
+      color: #8d533c;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .dragon-progress {
+      margin: 12px 0 6px;
+      color: #8b7854;
+      font-size: 8px;
+      font-weight: 800;
+      letter-spacing: .12em;
+    }
+
+    .dragon-runes { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; min-height: 44px; margin: 14px 0; }
+
+    .dragon-rune {
+      display: grid;
+      width: 40px;
+      height: 40px;
+      place-items: center;
+      border: 2px solid #94734f;
+      border-radius: 5px;
+      background: #e6d3aa;
+      color: #4f5344;
+      font-size: 11px;
+      font-weight: 900;
+    }
+
+    .dragon-rune.hidden-rune { border-color: #536462; background: #687b72; color: #edf0d8; }
+
+    .dragon-status {
+      min-height: 18px;
+      margin: 8px 0 12px;
+      color: #80543c;
+      font-size: 10px;
+      font-weight: 800;
+    }
+
+    .dragon-controls { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+
+    .dragon-action {
+      min-height: 44px;
+      border: 2px solid #826646;
+      border-radius: 5px;
+      background: #fff3d4;
+      color: #536348;
+      font: 900 10px "Trebuchet MS", "Segoe UI", sans-serif;
+      cursor: pointer;
+    }
+
+    .dragon-action:disabled { opacity: .48; cursor: default; }
+
+    .victory-title {
+      margin: 0 0 8px;
+      color: #486b48;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 28px;
+    }
+
+    .victory-message { margin: 0 0 18px; font-size: 12px; line-height: 1.5; }
+
+    .victory-actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .leave-button {
+      border-color: #79644b;
+      background: #978066;
+      box-shadow: 0 3px 0 #685640;
+    }
+
+    .leave-button:hover,
+    .leave-button:focus-visible { background: #806b53; }
+
+    @media (max-width: 540px) {
+      .topbar { inset: 12px 12px auto; }
+      .bottom-ui { inset: auto 12px 12px; }
+      .brand-caption { display: none; }
+      .brand-name { font-size: 11px; }
+      .brand-mark { width: 30px; height: 30px; }
+      .hint { padding: 8px 9px; }
+      .keys { gap: 5px; font-size: 8px; }
+      kbd { min-width: 17px; height: 18px; padding: 0 3px; font-size: 8px; }
+      .keys { flex-wrap: wrap; }
+      .sound-note { max-width: 125px; text-align: right; font-size: 8px; }
+      .inventory { bottom: 68px; gap: 2px; }
+      .inventory-slot { width: 29px; height: 33px; }
+      .letter { padding: 24px 20px 20px; font-size: 12px; }
+      .letter h2 { font-size: 18px; }
+      .health-ui { top: 54px; left: 12px; min-width: 132px; }
+      .quiz-panel, .death-panel { padding: 16px; }
+      .quiz-question { font-size: 16px; }
+      .quiz-choice { min-height: 34px; font-size: 11px; }
+      .wordle-panel, .dragon-panel, .victory-panel { padding: 14px; }
+      .wordle-grid { grid-template-columns: repeat(5, 32px); grid-template-rows: repeat(5, 32px); }
+      .wordle-cell { font-size: 15px; }
+      .wordle-key { height: 29px; min-width: 17px; font-size: 9px; }
+      .dragon-rune { width: 34px; height: 34px; }
+      .dragon-action { min-height: 40px; font-size: 9px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="game" aria-label="Little Acre pixel-art farmer game">
+    <canvas id="world" width="480" height="270" aria-label="A pixel-art farmer exploring a sunny meadow. Use A and D to move, S to crouch, Shift to run, Space to jump, and E near the chest to interact. Click cards in the memory game. Use inventory numbers to equip or unequip items, jump over obstacles, and draw the sword during an attack to begin the timed defense quiz."></canvas>
+    <div class="topbar" aria-hidden="true">
+      <div class="brand">
+        <div class="brand-mark"><span class="sprout"></span></div>
+        <div>
+          <div class="brand-name">LITTLE ACRE</div>
+          <div class="brand-caption">a tiny world to wander</div>
+        </div>
+      </div>
+      <div class="day-pill"><span class="sun-dot"></span> <span id="day-label">DAY 01</span> <span>·</span> <span id="sky-label">SUNNY</span></div>
+    </div>
+    <div class="bottom-ui" aria-hidden="true">
+      <div class="hint">
+        <div class="hint-title">Take a little stroll</div>
+        <div class="keys">
+          <span class="key-group"><kbd>A</kbd><kbd>D</kbd><span class="key-label">move</span></span>
+          <span class="key-group"><kbd>S</kbd><span class="key-label">crouch</span></span>
+          <span class="key-group"><kbd>SHIFT</kbd><span class="key-label">run</span></span>
+          <span class="key-group"><kbd>SPACE</kbd><span class="key-label">jump</span></span>
+        </div>
+      </div>
+      <div class="sound-note">✦ &nbsp; a quiet place to be</div>
+    </div>
+    <div class="inventory" id="inventory" aria-label="Inventory" hidden></div>
+    <div class="note-overlay" id="note-overlay" role="dialog" aria-modal="true" aria-labelledby="note-title" hidden>
+      <article class="letter">
+        <button class="note-close" id="note-close" type="button" aria-label="Close note">×</button>
+        <h2 id="note-title">Brave Farmer,</h2>
+        <p>The land has fallen under the grip of a terrible evil. Darkness spreads across the kingdom, and its people cry out for a hero.</p>
+        <p>You have been chosen to face this evil and free the land from its wicked grasp. Take up your courage and make your way to the castle, where your journey shall begin.</p>
+        <p>The fate of the kingdom rests in your hands.</p>
+        <p><strong>Go forth, brave one. Destiny awaits!</strong></p>
+      </article>
+    </div>
+    <div class="health-ui" id="health-ui" aria-label="Player health" hidden>
+      <div class="health-line"><span>HEALTH</span><span id="health-value">100%</span></div>
+      <div class="health-track"><div class="health-fill" id="health-fill"></div></div>
+      <div class="foe-status" id="foe-status">A FOE IS NEAR</div>
+    </div>
+    <div class="quiz-overlay" id="quiz-overlay" role="dialog" aria-modal="true" aria-labelledby="quiz-question" hidden>
+      <section class="quiz-panel">
+        <div class="quiz-heading"><span>KNOWLEDGE TRIAL</span><span class="quiz-timer" id="quiz-timer">120s</span></div>
+        <p class="quiz-progress" id="quiz-progress">QUESTION 1 OF 3</p>
+        <h2 class="quiz-question" id="quiz-question"></h2>
+        <div class="quiz-choices" id="quiz-choices"></div>
+        <p class="quiz-instructions">Choose with keys 1–4 or click an answer. One wrong answer ends the trial.</p>
+      </section>
+    </div>
+    <div class="death-overlay" id="death-overlay" role="alertdialog" aria-modal="true" aria-labelledby="death-title" hidden>
+      <section class="death-panel">
+        <h2 class="death-title" id="death-title">You have fallen</h2>
+        <p class="death-message" id="death-message">The meadow grew quiet.</p>
+        <button class="restart-button" id="restart-button" type="button">Restart game</button>
+      </section>
+    </div>
+    <div class="wordle-overlay" id="wordle-overlay" role="dialog" aria-modal="true" aria-labelledby="wordle-title" hidden>
+      <section class="wordle-panel">
+        <h2 class="wordle-title" id="wordle-title">The Guards' Word</h2>
+        <p class="wordle-description">Guess the five-letter word in five tries. Green is in the right place; gold is in the word, but elsewhere.</p>
+        <div class="wordle-grid" id="wordle-grid" aria-label="Five guesses"></div>
+        <p class="wordle-message" id="wordle-message" aria-live="polite">Type a word, then press Enter.</p>
+        <div class="wordle-keyboard" id="wordle-keyboard" aria-label="Word keyboard"></div>
+      </section>
+    </div>
+    <div class="dragon-overlay" id="dragon-overlay" role="dialog" aria-modal="true" aria-labelledby="dragon-title" hidden>
+      <section class="dragon-panel">
+        <div class="dragon-heading"><span>THE DRAGON'S LAST TRIAL</span><span class="dragon-timer" id="dragon-timer">90s</span></div>
+        <h2 class="dragon-title" id="dragon-title">Remember the runes</h2>
+        <p class="dragon-description">Watch each sequence, then repeat it with A, D, S, and SPACE. Three rounds; each one grows longer.</p>
+        <p class="dragon-progress" id="dragon-progress">ROUND 1 OF 3</p>
+        <div class="dragon-runes" id="dragon-runes" aria-live="polite"></div>
+        <p class="dragon-status" id="dragon-status"></p>
+        <div class="dragon-controls" id="dragon-controls"></div>
+      </section>
+    </div>
+    <div class="victory-overlay" id="victory-overlay" role="dialog" aria-modal="true" aria-labelledby="victory-title" hidden>
+      <section class="victory-panel">
+        <h2 class="victory-title" id="victory-title">The kingdom is free!</h2>
+        <p class="victory-message" id="victory-message">And so, the darkness faded, the evil was vanquished, and the land breathed freely once more. From humble soil rose a hero, whose courage proved greater than any crown or sword. He came as a simple farmer, but he shall be remembered as the savior of a kingdom. For even the smallest seed can grow into the mightiest tree, and even the humblest soul can change the fate of the world.</p>
+        <div class="victory-actions">
+          <button class="restart-button leave-button" id="leave-game-button" type="button">Leave</button>
+          <button class="restart-button" id="play-again-button" type="button">Replay</button>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script>
+    (() => {
+      const canvas = document.getElementById("world");
+      const ctx = canvas.getContext("2d", { alpha: false });
+      const W = canvas.width;
+      const H = canvas.height;
+      const keys = new Set();
+      const gameRoot = document.querySelector(".game");
+      const DAY_LENGTH = 120;
+      const DIRECTION_SIGN_X = 220;
+      const CHEST_SIGN_X = 650;
+      const CHEST_X = 700;
+      const JUMP_SIGN_X = 890;
+      const FOE_SIGN_X = 1325;
+      const FOE_TRIGGER_X = 1380;
+      const FOE_SPAWN_X = 1585;
+      const CASTLE_SIGN_X = 1820;
+      const CASTLE_ENTRY_X = 2045;
+      const CASTLE_INTERIOR_START = 2100;
+      const CASTLE_DRAGON_X = 2230;
+      const FOE_SPEED = 1.8;
+      const MAX_HEALTH = 100;
+      const OBSTACLES = [
+        { x: 930, width: 36, height: 13, kind: "log" },
+        { x: 1085, width: 30, height: 19, kind: "rock" },
+        { x: 1250, width: 42, height: 16, kind: "bramble" }
+      ];
+      const KNOWLEDGE_QUESTIONS = [
+        { prompt: "How many sides does a triangle have?", choices: ["Two", "Three", "Four", "Five"], answer: 1 },
+        { prompt: "Which planet is known as the Red Planet?", choices: ["Earth", "Mars", "Jupiter", "Venus"], answer: 1 },
+        { prompt: "At what temperature does water freeze in Celsius?", choices: ["0°", "10°", "32°", "100°"], answer: 0 }
+      ];
+      const WORDLE_ANSWER = "APPLE";
+      const WORDLE_WORDS = new Set([
+        "APPLE", "PLANT", "STONE", "LIGHT", "SMILE", "CRANE", "HEART", "WATER",
+        "BREAD", "GRAPE", "BRAIN", "MOUSE", "SHEEP", "CLOUD", "DREAM", "TRACK",
+        "CREAM", "BRAVE", "GREEN", "MAGIC", "PEACH", "HOUSE", "TIGER", "GHOST",
+        "CROWN", "RIVER", "WORLD", "FLAME", "NIGHT", "SWORD", "METAL", "EARTH",
+        "GUARD"
+      ]);
+      const DRAGON_ACTIONS = [
+        { key: "a", label: "A", description: "LEFT" },
+        { key: "d", label: "D", description: "RIGHT" },
+        { key: "s", label: "S", description: "CROUCH" },
+        { key: " ", label: "SPACE", description: "JUMP" }
+      ];
+      const DRAGON_ROUND_LENGTHS = [4, 5, 6];
+      const DRAGON_ASH_DURATION = 4.8;
+      const DRAGON_FLAME_DURATION = 1.7;
+      const CARD_COLUMNS = 5;
+      const CARD_WIDTH = 48;
+      const CARD_HEIGHT = 46;
+      const CARD_GAP = 8;
+      const CARD_START_X = (W - CARD_COLUMNS * CARD_WIDTH - (CARD_COLUMNS - 1) * CARD_GAP) / 2;
+      const CARD_START_Y = 80;
+      const dayLabel = document.getElementById("day-label");
+      const skyLabel = document.getElementById("sky-label");
+      const dayDot = document.querySelector(".sun-dot");
+      const inventoryElement = document.getElementById("inventory");
+      const noteOverlay = document.getElementById("note-overlay");
+      const noteCloseButton = document.getElementById("note-close");
+      const healthElement = document.getElementById("health-ui");
+      const healthFill = document.getElementById("health-fill");
+      const healthValue = document.getElementById("health-value");
+      const foeStatus = document.getElementById("foe-status");
+      const quizOverlay = document.getElementById("quiz-overlay");
+      const quizTimer = document.getElementById("quiz-timer");
+      const quizProgress = document.getElementById("quiz-progress");
+      const quizQuestion = document.getElementById("quiz-question");
+      const quizChoices = document.getElementById("quiz-choices");
+      const deathOverlay = document.getElementById("death-overlay");
+      const deathMessage = document.getElementById("death-message");
+      const restartButton = document.getElementById("restart-button");
+      const wordleOverlay = document.getElementById("wordle-overlay");
+      const wordleGrid = document.getElementById("wordle-grid");
+      const wordleMessage = document.getElementById("wordle-message");
+      const wordleKeyboard = document.getElementById("wordle-keyboard");
+      const dragonOverlay = document.getElementById("dragon-overlay");
+      const dragonTimer = document.getElementById("dragon-timer");
+      const dragonProgress = document.getElementById("dragon-progress");
+      const dragonRunes = document.getElementById("dragon-runes");
+      const dragonStatus = document.getElementById("dragon-status");
+      const dragonControls = document.getElementById("dragon-controls");
+      const victoryOverlay = document.getElementById("victory-overlay");
+      const playAgainButton = document.getElementById("play-again-button");
+      const leaveGameButton = document.getElementById("leave-game-button");
+      let time = 0;
+      let lastTime = 0;
+      let camera = 0;
+      let jumpWasDown = false;
+      let interactWasDown = false;
+      let memoryOpen = false;
+      localStorage.removeItem("little-acre-chest-open");
+      let memoryComplete = false;
+      let chestOpen = false;
+      let armorEquipped = false;
+      let rewardCinematic = false;
+      let rewardStartedAt = 0;
+      let health = MAX_HEALTH;
+      let foeActive = false;
+      let foeX = FOE_SPAWN_X;
+      let foeAttacking = false;
+      let foeDefeated = false;
+      let foeDefeatedAt = 0;
+      let knowledgeQuizOpen = false;
+      let knowledgeQuestionIndex = 0;
+      let knowledgeTimeLeft = 120;
+      let playerDead = false;
+      let wordleOpen = false;
+      let wordleGuesses = [];
+      let wordleCurrentGuess = "";
+      let wordleKeyboardMarks = {};
+      let wordleWon = false;
+      let castleUnlocked = false;
+      let castleEntered = false;
+      let castleHint = "";
+      let castleHintUntil = 0;
+      let dragonAlive = true;
+      let dragonTrialOpen = false;
+      let dragonRound = 0;
+      let dragonSequence = [];
+      let dragonInputIndex = 0;
+      let dragonShowingSequence = false;
+      let dragonShowUntil = 0;
+      let dragonTimeLeft = 90;
+      let finalVictory = false;
+      let dragonDefeatedAt = 0;
+      let dragonAshes = [];
+      let checkpointActive = false;
+      let checkpointX = 0;
+      let checkpointInCastle = false;
+      let checkpointNoticeUntil = 0;
+      const inventoryItems = Array(6).fill(null);
+      let selectedSlot = -1;
+      let memoryCards = [];
+      let flippedCards = [];
+      let hideCardsAt = 0;
+
+      const player = {
+        x: 104,
+        y: 0,
+        vy: 0,
+        facing: 1,
+        onGround: true,
+        frame: 0,
+        state: "idle",
+        speed: 0
+      };
+
+      const colors = {
+        skyTop: "#a9dcf5", skyBottom: "#e5f0d7",
+        grass: "#6ca85a", grassLight: "#91c76a",
+        dirt: "#ad8059", dirtDark: "#936a4c", earth: "#7d5d49"
+      };
+
+      function selectInventorySlot(index) {
+        if (!memoryComplete || knowledgeQuizOpen || playerDead) return;
+        selectedSlot = selectedSlot === index ? -1 : index;
+        for (const [slotIndex, button] of [...inventoryElement.children].entries()) {
+          button.classList.toggle("selected", slotIndex === selectedSlot);
+        }
+        noteOverlay.hidden = inventoryItems[selectedSlot] !== "note";
+        maybeStartKnowledgeQuiz();
+        maybeStartWordle();
+        maybeStartDragonTrial();
+      }
+
+      function clearSelectedItem() {
+        selectedSlot = -1;
+        for (const button of inventoryElement.children) button.classList.remove("selected");
+        noteOverlay.hidden = true;
+      }
+
+      function renderInventory() {
+        inventoryElement.replaceChildren();
+        inventoryElement.hidden = !memoryComplete;
+        if (!memoryComplete) return;
+
+        for (let index = 0; index < inventoryItems.length; index++) {
+          const item = inventoryItems[index];
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "inventory-slot";
+          button.setAttribute("aria-label", `Slot ${index + 1}: ${item || "empty"}`);
+          button.title = `Slot ${index + 1} · Press ${index + 1}`;
+          button.addEventListener("click", () => selectInventorySlot(index));
+
+          const number = document.createElement("span");
+          number.className = "slot-number";
+          number.textContent = String(index + 1);
+          button.append(number);
+          if (item) {
+            const icon = document.createElement("span");
+            icon.className = `slot-icon ${item}`;
+            icon.setAttribute("aria-hidden", "true");
+            button.append(icon);
+          }
+          inventoryElement.append(button);
+        }
+      }
+
+      function inventorySlotCenter(index) {
+        const slot = inventoryElement.children[index].getBoundingClientRect();
+        const canvasBounds = canvas.getBoundingClientRect();
+        return {
+          x: (slot.left + slot.width / 2 - canvasBounds.left) * W / canvasBounds.width,
+          y: (slot.top + slot.height / 2 - canvasBounds.top) * H / canvasBounds.height
+        };
+      }
+
+      function unlockChestRewards() {
+        armorEquipped = true;
+        inventoryItems[0] = "sword";
+        inventoryItems[1] = "note";
+        selectedSlot = -1;
+        rewardCinematic = true;
+        rewardStartedAt = time;
+        renderInventory();
+      }
+
+      function updateHealthDisplay() {
+        healthElement.hidden = !foeActive && !playerDead;
+        healthFill.style.width = `${Math.max(0, health)}%`;
+        healthFill.classList.toggle("low", health <= 30);
+        healthValue.textContent = `${Math.ceil(health)}%`;
+        foeStatus.textContent = foeDefeated ? "FOE DEFEATED"
+          : foeAttacking ? "UNDER ATTACK" : "FOE PURSUING";
+      }
+
+      function renderKnowledgeQuestion() {
+        const question = KNOWLEDGE_QUESTIONS[knowledgeQuestionIndex];
+        quizProgress.textContent = `QUESTION ${knowledgeQuestionIndex + 1} OF ${KNOWLEDGE_QUESTIONS.length}`;
+        quizQuestion.textContent = question.prompt;
+        quizChoices.replaceChildren();
+        for (let index = 0; index < question.choices.length; index++) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "quiz-choice";
+          button.setAttribute("aria-label", `Answer ${index + 1}: ${question.choices[index]}`);
+          const key = document.createElement("kbd");
+          key.textContent = String(index + 1);
+          const answer = document.createElement("span");
+          answer.textContent = question.choices[index];
+          button.append(key, answer);
+          button.addEventListener("click", () => submitKnowledgeAnswer(index));
+          quizChoices.append(button);
+        }
+      }
+
+      function maybeStartKnowledgeQuiz() {
+        if (!foeAttacking || foeDefeated || playerDead || knowledgeQuizOpen ||
+          inventoryItems[selectedSlot] !== "sword") return;
+        knowledgeQuizOpen = true;
+        knowledgeQuestionIndex = 0;
+        knowledgeTimeLeft = 120;
+        keys.clear();
+        noteOverlay.hidden = true;
+        quizOverlay.hidden = false;
+        gameRoot.classList.add("quiz-active");
+        quizTimer.textContent = "120s";
+        renderKnowledgeQuestion();
+      }
+
+      function submitKnowledgeAnswer(index) {
+        if (!knowledgeQuizOpen || playerDead) return;
+        if (index !== KNOWLEDGE_QUESTIONS[knowledgeQuestionIndex].answer) {
+          killPlayer("A wrong answer broke your defense. Try again.");
+          return;
+        }
+        knowledgeQuestionIndex++;
+        if (knowledgeQuestionIndex === KNOWLEDGE_QUESTIONS.length) {
+          knowledgeQuizOpen = false;
+          quizOverlay.hidden = true;
+          gameRoot.classList.remove("quiz-active");
+          foeDefeated = true;
+          foeDefeatedAt = time;
+          foeAttacking = false;
+          health = MAX_HEALTH;
+          checkpointActive = true;
+          checkpointX = player.x;
+          checkpointInCastle = false;
+          checkpointNoticeUntil = time + 4;
+          clearSelectedItem();
+          updateHealthDisplay();
+          return;
+        }
+        renderKnowledgeQuestion();
+      }
+
+      function gradeWordleGuess(guess) {
+        const marks = Array(WORDLE_ANSWER.length).fill("absent");
+        const remaining = WORDLE_ANSWER.split("");
+        for (let index = 0; index < guess.length; index++) {
+          if (guess[index] === WORDLE_ANSWER[index]) {
+            marks[index] = "correct";
+            remaining[index] = "";
+          }
+        }
+        for (let index = 0; index < guess.length; index++) {
+          if (marks[index] === "correct") continue;
+          const found = remaining.indexOf(guess[index]);
+          if (found >= 0) {
+            marks[index] = "present";
+            remaining[found] = "";
+          }
+        }
+        return marks;
+      }
+
+      function renderWordle() {
+        wordleGrid.replaceChildren();
+        for (let row = 0; row < 5; row++) {
+          const submitted = wordleGuesses[row];
+          const letters = submitted ? submitted.word
+            : row === wordleGuesses.length ? wordleCurrentGuess : "";
+          for (let column = 0; column < 5; column++) {
+            const cell = document.createElement("span");
+            const mark = submitted?.marks[column];
+            cell.className = `wordle-cell${letters[column] ? " filled" : ""}${mark ? ` ${mark}` : ""}`;
+            cell.textContent = letters[column] || "";
+            wordleGrid.append(cell);
+          }
+        }
+
+        wordleKeyboard.replaceChildren();
+        const rows = ["QWERTYUIOP", "ASDFGHJKL", "ENTERZXCVBNMBACK"];
+        for (const row of rows) {
+          const rowElement = document.createElement("div");
+          rowElement.className = "wordle-key-row";
+          const keysForRow = row === "ENTERZXCVBNMBACK"
+            ? ["ENTER", ..."ZXCVBNM", "BACK"]
+            : [...row];
+          for (const key of keysForRow) {
+            const button = document.createElement("button");
+            const special = key === "ENTER" || key === "BACK";
+            button.type = "button";
+            button.className = `wordle-key${special ? " wide" : ""}${wordleKeyboardMarks[key] ? ` ${wordleKeyboardMarks[key]}` : ""}`;
+            button.textContent = key === "BACK" ? "⌫" : key;
+            button.setAttribute("aria-label", key === "BACK" ? "Backspace" : key);
+            button.addEventListener("click", () => {
+              if (key === "ENTER") submitWordleGuess();
+              else if (key === "BACK") removeWordleLetter();
+              else addWordleLetter(key);
+            });
+            rowElement.append(button);
+          }
+          wordleKeyboard.append(rowElement);
+        }
+      }
+
+      function addWordleLetter(letter) {
+        if (!wordleOpen || wordleGuesses.length >= 5 || wordleCurrentGuess.length >= 5) return;
+        wordleCurrentGuess += letter.toUpperCase();
+        wordleMessage.textContent = "";
+        renderWordle();
+      }
+
+      function removeWordleLetter() {
+        if (!wordleOpen || wordleGuesses.length >= 5) return;
+        wordleCurrentGuess = wordleCurrentGuess.slice(0, -1);
+        renderWordle();
+      }
+
+      function submitWordleGuess() {
+        if (!wordleOpen || wordleGuesses.length >= 5) return;
+        const guess = wordleCurrentGuess.toUpperCase();
+        if (guess.length !== WORDLE_ANSWER.length) {
+          wordleMessage.textContent = "Enter a five-letter word.";
+          return;
+        }
+        if (!WORDLE_WORDS.has(guess)) {
+          wordleMessage.textContent = "That word is not in the guards' old word list.";
+          return;
+        }
+
+        const marks = gradeWordleGuess(guess);
+        wordleGuesses.push({ word: guess, marks });
+        wordleCurrentGuess = "";
+        for (let index = 0; index < guess.length; index++) {
+          const letter = guess[index];
+          const currentMark = wordleKeyboardMarks[letter];
+          const priority = { absent: 0, present: 1, correct: 2 };
+          if (!currentMark || priority[marks[index]] > priority[currentMark]) {
+            wordleKeyboardMarks[letter] = marks[index];
+          }
+        }
+        renderWordle();
+        if (guess === WORDLE_ANSWER) {
+          wordleWon = true;
+          castleUnlocked = true;
+          wordleOpen = false;
+          wordleOverlay.hidden = true;
+          gameRoot.classList.remove("wordle-active");
+          clearSelectedItem();
+          castleHint = "THE CASTLE GATES ARE OPEN";
+          castleHintUntil = time + 4;
+          return;
+        }
+        if (wordleGuesses.length === 5) {
+          wordleOpen = false;
+          wordleOverlay.hidden = true;
+          gameRoot.classList.remove("wordle-active");
+          clearSelectedItem();
+          castleHint = "THE GUARDS STILL BLOCK THE WAY";
+          castleHintUntil = time + 4;
+          return;
+        }
+        wordleMessage.textContent = `${5 - wordleGuesses.length} ${5 - wordleGuesses.length === 1 ? "try" : "tries"} remaining.`;
+      }
+
+      function maybeStartWordle() {
+        if (!castleEntered && !castleUnlocked && !wordleOpen && !playerDead &&
+          inventoryItems[selectedSlot] === "sword" &&
+          Math.abs(player.x - CASTLE_ENTRY_X) <= 120) {
+          wordleOpen = true;
+          wordleGuesses = [];
+          wordleCurrentGuess = "";
+          wordleKeyboardMarks = {};
+          wordleMessage.textContent = "Type a word, then press Enter.";
+          wordleOverlay.hidden = false;
+          gameRoot.classList.add("wordle-active");
+          keys.clear();
+          renderWordle();
+        }
+      }
+
+      function renderDragonTrial() {
+        dragonProgress.textContent = `ROUND ${dragonRound + 1} OF ${DRAGON_ROUND_LENGTHS.length}`;
+        dragonTimer.textContent = `${Math.ceil(dragonTimeLeft)}s`;
+        dragonRunes.replaceChildren();
+        for (let index = 0; index < dragonSequence.length; index++) {
+          const rune = document.createElement("span");
+          rune.className = `dragon-rune${dragonShowingSequence ? "" : " hidden-rune"}`;
+          rune.textContent = dragonShowingSequence
+            ? DRAGON_ACTIONS[dragonSequence[index]].label
+            : index < dragonInputIndex ? "✓" : "◆";
+          dragonRunes.append(rune);
+        }
+        dragonStatus.textContent = dragonShowingSequence
+          ? "Memorize this sequence..."
+          : `Repeat rune ${dragonInputIndex + 1} of ${dragonSequence.length}.`;
+        dragonControls.replaceChildren();
+        for (const action of DRAGON_ACTIONS) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "dragon-action";
+          button.disabled = dragonShowingSequence;
+          button.textContent = `${action.label} · ${action.description}`;
+          button.addEventListener("click", () => submitDragonAction(action.key));
+          dragonControls.append(button);
+        }
+      }
+
+      function startDragonRound() {
+        dragonSequence = Array.from({ length: DRAGON_ROUND_LENGTHS[dragonRound] },
+          () => Math.floor(Math.random() * DRAGON_ACTIONS.length));
+        dragonInputIndex = 0;
+        dragonShowingSequence = true;
+        dragonShowUntil = time + 2.2 + dragonSequence.length * 0.45;
+        renderDragonTrial();
+      }
+
+      function maybeStartDragonTrial() {
+        if (!castleEntered || !dragonAlive || finalVictory || dragonTrialOpen || playerDead ||
+          inventoryItems[selectedSlot] !== "sword") return;
+        dragonTrialOpen = true;
+        dragonRound = 0;
+        dragonTimeLeft = 90;
+        keys.clear();
+        dragonOverlay.hidden = false;
+        gameRoot.classList.add("dragon-active");
+        startDragonRound();
+      }
+
+      function submitDragonAction(actionKey) {
+        if (!dragonTrialOpen || dragonShowingSequence || playerDead) return;
+        const expected = DRAGON_ACTIONS[dragonSequence[dragonInputIndex]];
+        if (actionKey !== expected.key) {
+          killPlayer("The dragon's rune pattern broke your defense. Return to the checkpoint.");
+          return;
+        }
+        dragonInputIndex++;
+        if (dragonInputIndex < dragonSequence.length) {
+          renderDragonTrial();
+          return;
+        }
+        dragonRound++;
+        if (dragonRound === DRAGON_ROUND_LENGTHS.length) {
+          dragonTrialOpen = false;
+          dragonAlive = false;
+          finalVictory = true;
+          dragonDefeatedAt = time;
+          dragonAshes = Array.from({ length: 48 }, (_, index) => ({
+            x: (Math.random() - 0.5) * 136,
+            y: -14 - Math.random() * 76,
+            vx: (Math.random() - 0.5) * 22,
+            vy: -22 - Math.random() * 34,
+            size: 2 + Math.floor(Math.random() * 3),
+            ember: index % 4 === 0
+          }));
+          clearSelectedItem();
+          dragonOverlay.hidden = true;
+          gameRoot.classList.remove("dragon-active");
+          gameRoot.classList.add("victory-active");
+          return;
+        }
+        startDragonRound();
+      }
+
+      function killPlayer(message) {
+        if (playerDead) return;
+        playerDead = true;
+        health = 0;
+        knowledgeQuizOpen = false;
+        wordleOpen = false;
+        dragonTrialOpen = false;
+        keys.clear();
+        noteOverlay.hidden = true;
+        quizOverlay.hidden = true;
+        wordleOverlay.hidden = true;
+        dragonOverlay.hidden = true;
+        deathMessage.textContent = message;
+        gameRoot.classList.remove("quiz-active");
+        gameRoot.classList.remove("wordle-active");
+        gameRoot.classList.remove("dragon-active");
+        gameRoot.classList.add("player-dead");
+        restartButton.textContent = checkpointActive ? "Respawn at checkpoint" : "Restart game";
+        deathOverlay.hidden = false;
+        updateHealthDisplay();
+      }
+
+      function restartFromCheckpoint() {
+        if (!checkpointActive) {
+          window.location.reload();
+          return;
+        }
+        playerDead = false;
+        health = MAX_HEALTH;
+        player.x = checkpointX;
+        player.y = terrainY(checkpointX);
+        player.vy = 0;
+        player.speed = 0;
+        player.onGround = true;
+        player.state = "idle";
+        player.frame = 0;
+        castleEntered = checkpointInCastle;
+        keys.clear();
+        clearSelectedItem();
+        quizOverlay.hidden = true;
+        wordleOverlay.hidden = true;
+        dragonOverlay.hidden = true;
+        deathOverlay.hidden = true;
+        knowledgeQuizOpen = false;
+        wordleOpen = false;
+        dragonTrialOpen = false;
+        dragonShowingSequence = false;
+        gameRoot.classList.remove("player-dead", "quiz-active", "wordle-active", "dragon-active");
+        camera = Math.max(0, player.x - W * 0.5);
+        updateHealthDisplay();
+      }
+
+      function fract(n) { return n - Math.floor(n); }
+      function hash(n) { return fract(Math.sin(n * 127.1 + 311.7) * 43758.5453); }
+      function solarState() {
+        const phase = (time / DAY_LENGTH + 0.25) % 1;
+        const altitude = Math.sin(phase * Math.PI * 2);
+        return { phase, altitude, day: Math.floor(time / DAY_LENGTH) + 1 };
+      }
+
+      function blendColor(first, second, amount) {
+        const a = Number.parseInt(first.slice(1), 16);
+        const b = Number.parseInt(second.slice(1), 16);
+        const channel = (shift) => Math.round(
+          ((a >> shift) & 255) * (1 - amount) + ((b >> shift) & 255) * amount
+        );
+        return `#${channel(16).toString(16).padStart(2, "0")}${channel(8).toString(16).padStart(2, "0")}${channel(0).toString(16).padStart(2, "0")}`;
+      }
+
+      function terrainY(x) {
+        return 202 + Math.round(Math.sin(x * 0.008) * 2 + Math.sin(x * 0.021 + 2) * 1.5);
+      }
+
+      function fill(x, y, w, h, color) {
+        ctx.fillStyle = color;
+        const pixelX = Math.floor(x);
+        const pixelY = Math.floor(y);
+        const pixelWidth = Math.max(1, Math.ceil(w));
+        const pixelHeight = Math.max(1, Math.ceil(h));
+        ctx.fillRect(pixelX, pixelY, pixelWidth, pixelHeight);
+      }
+
+      function polygon(points, color) {
+        const minX = Math.floor(Math.min(...points.map(([x]) => x)));
+        const maxX = Math.ceil(Math.max(...points.map(([x]) => x)));
+        for (let x = minX; x < maxX; x++) {
+          const sampleX = x + 0.5;
+          const intersections = [];
+          for (let i = 0; i < points.length; i++) {
+            const [x1, y1] = points[i];
+            const [x2, y2] = points[(i + 1) % points.length];
+            if ((x1 <= sampleX && x2 > sampleX) || (x2 <= sampleX && x1 > sampleX)) {
+              intersections.push(y1 + ((sampleX - x1) / (x2 - x1)) * (y2 - y1));
+            }
+          }
+          intersections.sort((a, b) => a - b);
+          for (let i = 0; i + 1 < intersections.length; i += 2) {
+            const top = Math.floor(intersections[i]);
+            const bottom = Math.ceil(intersections[i + 1]);
+            fill(x, top, 1, Math.max(1, bottom - top), color);
+          }
+        }
+      }
+
+      function drawSky() {
+        const { phase, altitude } = solarState();
+        const daylightRaw = Math.max(0, Math.min(1, (altitude + 0.2) / 0.55));
+        const daylight = daylightRaw * daylightRaw * (3 - 2 * daylightRaw);
+        const twilight = Math.max(0, 1 - Math.abs(altitude) * 2) * (1 - daylight * 0.55);
+        const sky = ctx.createLinearGradient(0, 0, 0, H);
+        sky.addColorStop(0, blendColor(blendColor("#17294e", colors.skyTop, daylight), "#d88780", twilight * 0.4));
+        sky.addColorStop(0.71, blendColor(blendColor("#22395b", "#d4ebdf", daylight), "#e8a27e", twilight * 0.45));
+        sky.addColorStop(1, blendColor(blendColor("#344a68", colors.skyBottom, daylight), "#edb58a", twilight * 0.5));
+        fill(0, 0, W, H, "#bde5f2");
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, W, H);
+
+        const stars = [[22, 32], [58, 68], [104, 26], [148, 55], [194, 31], [247, 72],
+          [287, 28], [328, 57], [369, 34], [414, 69], [454, 30], [178, 92]];
+        ctx.globalAlpha = Math.max(0, Math.min(1, -altitude * 1.2));
+        for (let i = 0; i < stars.length; i++) {
+          if (Math.sin(time * 2 + i * 7) > 0.2) fill(stars[i][0], stars[i][1], 1, 1, "#f5edcf");
+        }
+        ctx.globalAlpha = 1;
+
+        if (altitude > 0) {
+          const sunX = phase * W * 2;
+          const sunY = 126 - altitude * 82;
+          ctx.globalAlpha = Math.min(1, 0.35 + altitude);
+          fill(sunX - 14, sunY - 14, 28, 28, "rgba(255,244,189,.28)");
+          fill(sunX - 10, sunY - 10, 20, 20, "#fff4c9");
+          fill(sunX - 6, sunY - 6, 12, 12, "#fff9df");
+          ctx.globalAlpha = 1;
+        } else {
+          const nightProgress = (phase - 0.5) * 2;
+          const moonX = W * nightProgress;
+          const moonY = 126 - Math.sin(nightProgress * Math.PI) * 82;
+          fill(moonX - 10, moonY - 10, 20, 2, "#c8d7e8");
+          fill(moonX - 14, moonY - 8, 28, 16, "#e4e9dc");
+          fill(moonX - 10, moonY + 8, 20, 2, "#c8d7e8");
+          fill(moonX - 6, moonY - 5, 3, 3, "#bccbd6");
+          fill(moonX + 4, moonY + 1, 2, 2, "#bccbd6");
+        }
+
+        drawCloud(70 - camera * 0.08, 53, time * 0.45, altitude);
+        drawCloud(280 - camera * 0.055, 82, time * 0.32, altitude);
+        drawCloud(440 - camera * 0.07, 42, time * 0.25, altitude);
+      }
+
+      function drawCloud(x, y, drift, altitude) {
+        x = ((x + drift) % (W + 100) + W + 100) % (W + 100) - 48;
+        ctx.save();
+        ctx.translate(Math.round(x), Math.round(y));
+        const cloudColor = altitude > 0 ? "rgba(255,255,255,.62)" : "rgba(119,139,166,.7)";
+        fill(2, 9, 36, 8, cloudColor);
+        fill(8, 4, 25, 8, cloudColor);
+        fill(13, 0, 13, 8, cloudColor);
+        fill(8, 13, 25, 3, "rgba(73,98,131,.26)");
+        ctx.restore();
+      }
+
+      function drawFarHills() {
+        const mountainSpacing = 216;
+        const mountainOffset = camera * 0.045;
+        for (let i = -1; i < 4; i++) {
+          const x = i * mountainSpacing - (mountainOffset % mountainSpacing);
+          polygon([[x, 166], [x + 29, 132], [x + 49, 146], [x + 83, 91], [x + 108, 121],
+            [x + 130, 103], [x + 174, 166]], "#91b6bf");
+          polygon([[x + 83, 91], [x + 108, 121], [x + 130, 103], [x + 174, 166],
+            [x + 137, 166], [x + 116, 135], [x + 103, 113]], "#789aa7");
+          polygon([[x + 70, 113], [x + 83, 91], [x + 98, 109], [x + 90, 106],
+            [x + 84, 111], [x + 79, 105]], "#edf1e8");
+          polygon([[x + 118, 115], [x + 130, 103], [x + 143, 125], [x + 135, 120],
+            [x + 129, 123], [x + 125, 117]], "#e2ece7");
+        }
+
+        const offset = camera * 0.12;
+        for (let i = -1; i < 5; i++) {
+          const x = i * 144 - (offset % 144);
+          polygon([[x, 165], [x + 38, 133], [x + 68, 147], [x + 105, 121], [x + 144, 164]], "#a5cba0");
+          polygon([[x + 76, 158], [x + 112, 137], [x + 144, 164], [x + 174, 143], [x + 216, 167]], "#b3d3a6");
+        }
+        fill(0, 166, W, 38, "#a9cf9c");
+        fill(0, 177, W, 27, "#9ac68b");
+      }
+
+      function drawTrees() {
+        const spacing = 104;
+        const offset = camera * 0.34;
+        for (let i = -1; i < 7; i++) {
+          const worldX = i * spacing + 45;
+          const x = worldX - (offset % spacing);
+          if (x < -40 || x > W + 30) continue;
+          const y = 174 + Math.round(hash(i + 8) * 7);
+          ctx.save();
+          ctx.translate(Math.round(x), Math.round(y));
+          fill(12, -22, 7, 25, "#84634c");
+          fill(6, -29, 19, 10, "#527f53");
+          fill(2, -24, 21, 10, "#66965b");
+          fill(10, -37, 16, 11, "#76a966");
+          fill(16, -28, 12, 9, "#79aa69");
+          fill(6, -20, 6, 3, "#8bbb70");
+          ctx.restore();
+        }
+      }
+
+      function drawFence() {
+        const spacing = 43;
+        const offset = camera * 0.55;
+        for (let i = -1; i < 14; i++) {
+          const x = i * spacing - (offset % spacing);
+          fill(x, 184, 3, 17, "#a77a52");
+          fill(x - 2, 184, 7, 3, "#c09161");
+          fill(x - 2, 191, 8, 3, "#bd8b5a");
+        }
+        fill(0, 187, W, 3, "#b58a5b");
+        fill(0, 194, W, 3, "#b58a5b");
+      }
+
+      function drawGround() {
+        const worldStart = Math.floor(camera / 4) * 4;
+        const screenStart = worldStart - camera;
+        for (let sx = screenStart, wx = worldStart; sx <= W + 4; sx += 4, wx += 4) {
+          const gy = terrainY(wx);
+          fill(sx, gy, 4, H - gy, colors.dirt);
+          fill(sx, gy + 8, 4, 4, colors.dirtDark);
+          fill(sx, gy + 24, 4, 4, colors.earth);
+          fill(sx, gy, 4, 2, colors.grass);
+          if (hash(Math.floor(wx / 4) + 52) > 0.36) {
+            fill(sx, gy - 2, 2, 2, colors.grassLight);
+          }
+          if (hash(Math.floor(wx / 4) + 144) > 0.83) {
+            fill(sx + 2, gy + 13, 2, 2, "#c29569");
+          }
+        }
+        for (let wx = Math.floor(camera / 16) * 16; wx < camera + W + 16; wx += 16) {
+          const sx = wx - camera;
+          if (hash(wx + 71) > 0.77) {
+            const gy = terrainY(wx);
+            fill(sx + 2, gy - 4, 2, 4, "#78b361");
+            fill(sx, gy - 3, 2, 2, "#91ca72");
+            fill(sx + 4, gy - 3, 2, 2, "#91ca72");
+          }
+        }
+      }
+
+      function drawFlowers() {
+        for (let wx = Math.floor(camera / 40) * 40; wx < camera + W + 40; wx += 40) {
+          if (hash(wx + 302) < 0.64) continue;
+          const x = Math.round(wx - camera + hash(wx + 3) * 22);
+          const y = terrainY(wx) - 5;
+          const color = hash(wx + 74) > 0.5 ? "#f8e6a4" : "#f3a5a2";
+          fill(x + 2, y + 3, 1, 3, "#4e8d55");
+          fill(x + 1, y + 2, 3, 2, color);
+          fill(x + 2, y + 2, 1, 1, "#fff4c2");
+        }
+      }
+
+      function drawBushes() {
+        for (let i = -1; i < 8; i++) {
+          const wx = i * 73 + 22;
+          const x = wx - camera * 0.78;
+          const wrapped = ((x % (W + 50)) + W + 50) % (W + 50) - 20;
+          const y = 188 + Math.round(hash(i + 99) * 5);
+          fill(wrapped, y - 7, 13, 8, "#67965b");
+          fill(wrapped + 4, y - 11, 12, 10, "#76a663");
+          fill(wrapped + 11, y - 6, 10, 7, "#5e8e56");
+          fill(wrapped + 5, y - 8, 3, 2, "#91bc72");
+        }
+      }
+
+      function drawCanvasText(text, x, y, size, color) {
+        ctx.save();
+        ctx.fillStyle = color;
+        ctx.font = `bold ${size}px monospace`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(text, Math.round(x), Math.round(y));
+        ctx.restore();
+      }
+
+      function drawSign(worldX, kind) {
+        const x = Math.round(worldX - camera);
+        if (x < -55 || x > W + 55) return;
+        const ground = terrainY(worldX);
+        const isFirstSign = kind === "walk";
+        const halfWidth = isFirstSign ? 33 : 39;
+        const top = ground - (isFirstSign ? 50 : 53);
+        fill(x - 2, ground - 3, 4, 3, "#604834");
+        fill(x - 2, ground - 31, 4, 30, "#785338");
+        fill(x - 4, ground - 30, 2, 4, "#a9784b");
+        fill(x - halfWidth, top, halfWidth * 2, isFirstSign ? 22 : 25, "#705039");
+        fill(x - halfWidth + 3, top + 3, halfWidth * 2 - 6, isFirstSign ? 16 : 19, "#d5b375");
+        fill(x - halfWidth + 4, top + 4, halfWidth * 2 - 8, 1, "#e8cb8f");
+
+        if (isFirstSign) {
+          drawCanvasText("WALK", x - 10, top + 11, 7, "#60452e");
+          fill(x + 7, top + 9, 13, 3, "#527746");
+          polygon([[x + 19, top + 4], [x + 28, top + 10], [x + 19, top + 16]], "#527746");
+        } else if (kind === "jump") {
+          drawCanvasText("JUMP", x, top + 12, 8, "#527746");
+          polygon([[x - 5, top + 18], [x, top + 15], [x + 5, top + 18]], "#527746");
+        } else if (kind === "chest") {
+          drawCanvasText(memoryComplete ? "CHEST OPEN" : "E TO OPEN", x, top + 12, 7, "#60452e");
+        } else if (kind === "castle") {
+          drawCanvasText("CASTLE", x, top + 12, 8, "#60452e");
+        } else {
+          drawCanvasText("DANGER", x, top + 12, 7, "#8c4537");
+          fill(x - 5, top + 17, 10, 2, "#8c4537");
+        }
+      }
+
+      function drawChest(worldX) {
+        const x = Math.round(worldX - camera);
+        if (x < -24 || x > W + 24) return;
+        const ground = terrainY(worldX);
+        fill(x - 16, ground - 2, 32, 3, "rgba(45,57,43,.32)");
+        fill(x - 13, ground - 16, 26, 15, "#65442f");
+        fill(x - 11, ground - 14, 22, 11, "#a9683e");
+        fill(x - 11, ground - 12, 22, 2, "#c38249");
+        fill(x - 13, ground - 5, 26, 2, "#d59e52");
+        fill(x - 2, ground - 13, 4, 8, "#e9c866");
+        fill(x - 1, ground - 11, 2, 3, "#684632");
+        if (chestOpen) {
+          fill(x - 9, ground - 13, 18, 5, "#303346");
+          fill(x - 7, ground - 12, 14, 3, "#f3ca69");
+          fill(x - 13, ground - 24, 26, 6, "#754731");
+          fill(x - 10, ground - 23, 20, 2, "#c58249");
+          fill(x - 2, ground - 22, 4, 2, "#e9c866");
+          fill(x - 17, ground - 29, 2, 2, "#ffe9a4");
+          fill(x + 15, ground - 34, 2, 2, "#ffe9a4");
+        } else {
+          fill(x - 13, ground - 20, 26, 6, "#754731");
+          fill(x - 11, ground - 19, 22, 3, "#bf7e46");
+          fill(x - 2, ground - 18, 4, 7, "#e9c866");
+          fill(x - 1, ground - 15, 2, 2, "#684632");
+        }
+      }
+
+      function drawObstacles() {
+        for (const obstacle of OBSTACLES) {
+          const x = Math.round(obstacle.x - camera);
+          if (x + obstacle.width < -8 || x > W + 8) continue;
+          const ground = terrainY(obstacle.x);
+          fill(x - 2, ground - 1, obstacle.width + 4, 3, "rgba(45,57,43,.28)");
+          if (obstacle.kind === "log") {
+            fill(x + 2, ground - 12, obstacle.width - 4, 10, "#80583a");
+            fill(x, ground - 10, obstacle.width, 7, "#9d7045");
+            fill(x + 4, ground - 12, obstacle.width - 12, 2, "#bd8b56");
+            fill(x + 2, ground - 4, obstacle.width - 4, 2, "#684a35");
+            fill(x + 1, ground - 10, 3, 6, "#d0a26a");
+            fill(x + obstacle.width - 4, ground - 10, 3, 6, "#6f4a32");
+          } else if (obstacle.kind === "rock") {
+            polygon([[x, ground], [x + 3, ground - 10], [x + 9, ground - 17],
+              [x + 20, ground - 19], [x + 27, ground - 11], [x + obstacle.width, ground]], "#687b7d");
+            fill(x + 8, ground - 15, 8, 3, "#a9b5a2");
+            fill(x + 5, ground - 9, 4, 3, "#8fa19b");
+            fill(x + 20, ground - 7, 5, 3, "#4e646a");
+          } else {
+            fill(x + 2, ground - 6, obstacle.width - 4, 5, "#76533b");
+            for (let spike = 0; spike < 4; spike++) {
+              const spikeX = x + 3 + spike * 10;
+              polygon([[spikeX, ground - 5], [spikeX + 5, ground - obstacle.height],
+                [spikeX + 10, ground - 5]], spike % 2 ? "#668952" : "#7c9a5c");
+              fill(spikeX + 4, ground - obstacle.height + 4, 2, 2, "#b94f45");
+            }
+          }
+        }
+      }
+
+      function drawFoe() {
+        if (!foeActive || foeDefeated) return;
+        const x = Math.round(foeX - camera) - 11;
+        const ground = terrainY(foeX);
+        const stride = Math.floor(time * 10) % 4;
+        const lunge = foeAttacking ? [0, 2, 4, 2][stride] : 0;
+        ctx.save();
+        ctx.translate(x, ground);
+        if (player.x < foeX) {
+          ctx.translate(22, 0);
+          ctx.scale(-1, 1);
+        }
+        fill(1, 1, 21, 3, "rgba(45,57,43,.35)");
+        fill(4 + (stride % 2), -8, 5, 8, "#3e4543");
+        fill(13 - (stride % 2), -8, 5, 8, "#303a3a");
+        fill(2 - lunge, -22, 5, 10, "#495653");
+        fill(15 + lunge, -22, 5, 10, "#56645a");
+        fill(3, -25, 16, 16, "#4c5d53");
+        fill(5, -31, 12, 9, "#62725c");
+        fill(7, -36, 3, 7, "#62725c");
+        fill(13, -36, 3, 7, "#62725c");
+        fill(6, -29, 3, 3, "#f2c65f");
+        fill(14, -29, 3, 3, "#f2c65f");
+        fill(7, -29, 1, 2, "#302e2a");
+        fill(15, -29, 1, 2, "#302e2a");
+        fill(8, -23, 7, 2, "#342f2d");
+        fill(9, -22, 2, 2, "#e5d6ae");
+        fill(13, -22, 2, 2, "#e5d6ae");
+        fill(5, -16, 12, 2, "#89916a");
+        if (foeAttacking) drawCanvasText("!", 11, -43, 13, "#ffe68d");
+        ctx.restore();
+      }
+
+      function drawFoeDissolve() {
+        const elapsed = time - foeDefeatedAt;
+        if (!foeActive || elapsed < 0 || elapsed > 2.7) return;
+        const x = Math.round(foeX - camera);
+        const ground = terrainY(foeX);
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, 1 - elapsed / 2.3) * 0.58;
+        fill(x - 10, ground - 30 - elapsed * 5, 20, 24, "#74bca7");
+        fill(x - 6, ground - 39 - elapsed * 5, 12, 12, "#9fe1ce");
+        fill(x - 4, ground - 36 - elapsed * 5, 3, 3, "#fff0a8");
+        fill(x + 2, ground - 36 - elapsed * 5, 3, 3, "#fff0a8");
+        for (let mote = 0; mote < 18; mote++) {
+          const angle = time * 2.4 + mote * Math.PI / 9;
+          const radius = 7 + ((elapsed * 27 + mote * 9) % 35);
+          const moteX = x + Math.cos(angle) * radius;
+          const moteY = ground - 20 - elapsed * 8 + Math.sin(angle) * radius * 0.7;
+          ctx.globalAlpha = Math.max(0, 1 - elapsed / 2.7) * (0.35 + (mote % 3) * 0.18);
+          fill(moteX, moteY, mote % 4 === 0 ? 3 : 2, mote % 4 === 0 ? 3 : 2,
+            mote % 2 ? "#b8fff0" : "#ffd979");
+        }
+        ctx.restore();
+      }
+
+      function drawCastleExterior() {
+        const x = Math.round(CASTLE_ENTRY_X - camera);
+        if (x < -180 || x > W + 180) return;
+        const ground = terrainY(CASTLE_ENTRY_X);
+        fill(x - 86, ground - 105, 172, 105, "#85877d");
+        fill(x - 72, ground - 130, 45, 130, "#aaa38a");
+        fill(x + 27, ground - 130, 45, 130, "#9a967f");
+        fill(x - 84, ground - 108, 168, 7, "#c2b18b");
+        fill(x - 78, ground - 139, 57, 12, "#776b60");
+        fill(x + 21, ground - 139, 57, 12, "#776b60");
+        for (let battlement = 0; battlement < 4; battlement++) {
+          fill(x - 78 + battlement * 15, ground - 145, 8, 8, "#aaa38a");
+          fill(x + 28 + battlement * 15, ground - 145, 8, 8, "#9a967f");
+        }
+        for (let row = 0; row < 5; row++) {
+          for (let column = 0; column < 8; column++) {
+            const brickX = x - 80 + column * 22 + (row % 2) * 11;
+            fill(brickX, ground - 96 + row * 17, 15, 2, "#77786f");
+            fill(brickX + 4, ground - 93 + row * 17, 2, 8, "#918d7b");
+          }
+        }
+        fill(x - 59, ground - 101, 18, 30, "#39465a");
+        fill(x + 42, ground - 101, 18, 30, "#39465a");
+        fill(x - 55, ground - 98, 10, 3, "#e5d19b");
+        fill(x + 46, ground - 98, 10, 3, "#e5d19b");
+        fill(x - 31, ground - 63, 62, 63, "#5e5147");
+        fill(x - 27, ground - 59, 54, 59, "#d0bd93");
+        if (castleUnlocked) {
+          fill(x - 21, ground - 48, 42, 48, "#283143");
+          fill(x - 44, ground - 48, 20, 48, "#76533a");
+          fill(x + 24, ground - 48, 20, 48, "#76533a");
+          fill(x - 39, ground - 44, 10, 39, "#a37446");
+          fill(x + 29, ground - 44, 10, 39, "#a37446");
+          fill(x - 20, ground - 54, 40, 6, "#e3c67e");
+        } else {
+          fill(x - 25, ground - 52, 50, 52, "#604938");
+          fill(x - 21, ground - 48, 42, 48, "#78563c");
+          fill(x - 2, ground - 31, 4, 5, "#e8c66c");
+        }
+        fill(x - 86, ground - 4, 172, 5, "#5e5449");
+        drawCanvasText("THE KINGDOM", x, ground - 117, 7, "#f0d7a1");
+      }
+
+      function drawCastleGuard(worldX, facing) {
+        const x = Math.round(worldX - camera) - 17;
+        const ground = terrainY(worldX);
+        ctx.save();
+        ctx.translate(x, ground);
+        if (facing < 0) {
+          ctx.translate(34, 0);
+          ctx.scale(-1, 1);
+        }
+        fill(1, 1, 32, 3, "rgba(45,57,43,.34)");
+        fill(7, -16, 8, 16, "#6f5540");
+        fill(20, -16, 8, 16, "#5e493a");
+        fill(5, -46, 24, 32, "#796b54");
+        fill(8, -43, 18, 26, "#b49a68");
+        fill(8, -65, 18, 20, "#9d8057");
+        fill(5, -70, 24, 7, "#64503d");
+        fill(9, -76, 16, 9, "#ab9568");
+        fill(10, -57, 4, 4, "#f1d17a");
+        fill(20, -57, 4, 4, "#f1d17a");
+        fill(11, -56, 2, 3, "#343534");
+        fill(21, -56, 2, 3, "#343534");
+        fill(2, -43, 6, 19, "#8c7351");
+        fill(26, -43, 6, 19, "#8c7351");
+        fill(8, -22, 18, 4, "#d7bd7e");
+        fill(5, -12, 12, 10, "#786247");
+        fill(19, -12, 12, 10, "#64523e");
+        fill(30, -73, 2, 71, "#765c3d");
+        fill(28, -76, 6, 5, "#d8c28c");
+        fill(29, -85, 4, 10, "#b9b7a4");
+        fill(31, -90, 1, 6, "#d8d2bb");
+        ctx.restore();
+      }
+
+      function drawCastleGuards() {
+        const firstGuard = CASTLE_ENTRY_X - 90;
+        const secondGuard = CASTLE_ENTRY_X - 42;
+        if (firstGuard - camera < -50 || secondGuard - camera > W + 50) return;
+        drawCastleGuard(firstGuard, 1);
+        drawCastleGuard(secondGuard, -1);
+        if (!castleUnlocked) {
+          const x = CASTLE_ENTRY_X - camera - 5;
+          const y = terrainY(CASTLE_ENTRY_X) - 91;
+          fill(x - 37, y - 10, 74, 19, "#4a3e37");
+          fill(x - 35, y - 8, 70, 15, "#f4e4bd");
+          drawCanvasText("GO AWAY!", x, y, 8, "#8c4537");
+        }
+      }
+
+      function drawCheckpoint() {
+        if (!checkpointActive) return;
+        const x = Math.round(checkpointX - camera - (castleEntered ? 32 : 0));
+        const ground = castleEntered ? 202 : terrainY(checkpointX);
+        ctx.globalAlpha = 0.7 + Math.sin(time * 4) * 0.2;
+        fill(x - 11, ground - 2, 22, 3, "#59605a");
+        polygon([[x - 7, ground - 3], [x - 5, ground - 16], [x, ground - 25],
+          [x + 6, ground - 15], [x + 8, ground - 3]], "#74c7bf");
+        fill(x - 2, ground - 20, 3, 12, "#d9fff0");
+        ctx.globalAlpha = 1;
+        if (time < checkpointNoticeUntil) {
+          fill(x - 45, ground - 48, 90, 15, "#283b46");
+          drawCanvasText("CHECKPOINT", x, ground - 40, 7, "#dffff0");
+        }
+      }
+
+      function drawCastleInterior() {
+        fill(0, 0, W, H, "#443c4a");
+        fill(0, 0, W, 193, "#5d4c58");
+        fill(0, 0, W, 13, "#342f3d");
+        for (let row = 0; row < 7; row++) {
+          const y = 24 + row * 23;
+          fill(0, y, W, 2, "#493e4b");
+          for (let column = 0; column < 9; column++) {
+            const x = column * 62 + (row % 2) * 31;
+            fill(x, y + 3, 2, 15, "#766071");
+            fill(x + 4, y + 4, 18, 2, "#685663");
+          }
+        }
+        fill(20, 31, 62, 97, "#352f3f");
+        fill(26, 37, 50, 85, "#d4aa6e");
+        fill(31, 42, 40, 75, "#74859a");
+        fill(45, 42, 3, 75, "#e7d29d");
+        fill(31, 77, 40, 3, "#e7d29d");
+        fill(398, 31, 62, 97, "#352f3f");
+        fill(404, 37, 50, 85, "#d4aa6e");
+        fill(409, 42, 40, 75, "#74859a");
+        fill(423, 42, 3, 75, "#e7d29d");
+        fill(409, 77, 40, 3, "#e7d29d");
+        for (const torchX of [115, 365]) {
+          fill(torchX - 2, 123, 5, 28, "#6c4a36");
+          fill(torchX - 8, 109, 16, 14, "rgba(255,176,77,.18)");
+          fill(torchX - 4, 112, 8, 10, "#ffd071");
+          fill(torchX - 2, 108, 4, 7, "#fff0a5");
+        }
+        fill(0, 194, W, 76, "#765942");
+        fill(0, 194, W, 5, "#c09b68");
+        for (let row = 0; row < 4; row++) {
+          const y = 207 + row * 17;
+          fill(0, y, W, 2, "#614a3d");
+          for (let column = 0; column < 8; column++) {
+            fill(column * 66 + (row % 2) * 33, y + 3, 2, 12, "#8f6e4f");
+          }
+        }
+      }
+
+      function drawDragon() {
+        if (dragonAlive) {
+          drawDragonSprite(1, false);
+          return;
+        }
+        if (!finalVictory) return;
+
+        const elapsed = time - dragonDefeatedAt;
+        const centerX = Math.round(CASTLE_DRAGON_X - camera);
+        if (elapsed < DRAGON_FLAME_DURATION) {
+          drawDragonSprite(1 - elapsed / DRAGON_FLAME_DURATION, true);
+          ctx.save();
+          ctx.globalAlpha = 1 - elapsed / DRAGON_FLAME_DURATION;
+          for (let i = 0; i < 16; i++) {
+            const flicker = Math.sin(time * 17 + i * 2.1);
+            const x = centerX - 72 + i * 9;
+            const y = 175 - Math.abs(flicker) * 18 - (i % 3) * 5;
+            fill(x, y, 4, 12 + Math.abs(flicker) * 10, i % 2 ? "#f5a33e" : "#ffe17b");
+            fill(x + 1, y + 3, 2, 8, "#fff0a5");
+          }
+          ctx.restore();
+        }
+
+        const particleAge = Math.max(0, elapsed);
+        const particleFade = Math.max(0, Math.min(1, (DRAGON_ASH_DURATION - elapsed) / 1.4));
+        ctx.save();
+        ctx.globalAlpha = particleFade;
+        for (const ash of dragonAshes) {
+          const x = centerX + ash.x + ash.vx * particleAge;
+          const y = 197 + ash.y + ash.vy * particleAge + 15 * particleAge * particleAge;
+          const color = ash.ember && elapsed < DRAGON_FLAME_DURATION
+            ? "#ffbd55" : ash.ember ? "#8f6550" : "#655f60";
+          fill(x, y, ash.size, ash.size, color);
+        }
+        ctx.restore();
+      }
+
+      function drawDragonSprite(alpha, burning) {
+        const x = Math.round(CASTLE_DRAGON_X - camera);
+        if (x < -130 || x > W + 130) return;
+        const breathe = Math.sin(time * 2.2);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(x, 197);
+        fill(-69, 1, 137, 4, "rgba(20,21,30,.4)");
+        polygon([[-28, -35], [-77, -83], [-61, -31], [-91, -13], [-34, -16]], "#653d4c");
+        polygon([[4, -38], [53, -92], [47, -38], [84, -20], [27, -16]], "#754353");
+        polygon([[-75, -82], [-67, -63], [-84, -45]], "#b96c62");
+        polygon([[50, -90], [49, -68], [68, -53]], "#bb7062");
+        fill(-34, -40, 70, 34, "#8c4d4d");
+        fill(-23, -48, 49, 18, "#b66b59");
+        fill(-36, -34, 12, 20, "#704149");
+        fill(23, -33, 12, 20, "#623944");
+        fill(-25, -9, 16, 12, "#5b3842");
+        fill(23, -9, 16, 12, "#533640");
+        polygon([[-34, -28], [-66, -17], [-92, -7], [-87, -2], [-55, -10], [-28, -14]], "#78414b");
+        fill(-48, -55, 26, 16, "#9c5751");
+        fill(-61, -64, 34, 15, "#a95d55");
+        fill(-63, -61, 8, 4, "#f4ca67");
+        fill(-61, -61, 2, 2, "#302d33");
+        fill(-74, -56, 16, 7, "#8d4a4b");
+        fill(-55, -69, 4, 8, "#dfc996");
+        fill(-34, -69, 4, 8, "#dfc996");
+        fill(-58, -50, 15, 3, "#3b3038");
+        fill(-55, -48, 3, 2, "#e6ddc3");
+        fill(-46, -48, 3, 2, "#e6ddc3");
+        fill(-11, -18, 20, 5, "#d99b60");
+        if (!burning && breathe > 0.55) {
+          fill(-90, -53, 14 + breathe * 8, 5, "rgba(255,133,67,.62)");
+          fill(-95, -52, 8, 3, "#ffd17c");
+        }
+        ctx.restore();
+      }
+
+      function drawMemorySymbol(symbol, x, y) {
+        const cx = x + CARD_WIDTH / 2;
+        const cy = y + CARD_HEIGHT / 2;
+        if (symbol === 0) {
+          fill(cx - 2, cy - 9, 4, 4, "#75a85b");
+          fill(cx - 1, cy - 5, 2, 4, "#59894d");
+          fill(cx - 7, cy - 3, 4, 4, "#e87868");
+          fill(cx + 3, cy - 3, 4, 4, "#e87868");
+          fill(cx - 5, cy - 7, 4, 4, "#f19378");
+          fill(cx + 1, cy - 7, 4, 4, "#f19378");
+          fill(cx - 2, cy - 4, 4, 4, "#f4d276");
+          fill(cx - 1, cy + 1, 2, 8, "#5a884a");
+          fill(cx - 6, cy + 5, 5, 2, "#74a85a");
+        } else if (symbol === 1) {
+          fill(cx - 2, cy, 5, 8, "#edc991");
+          fill(cx - 7, cy - 7, 14, 5, "#c9574c");
+          fill(cx - 5, cy - 10, 10, 4, "#e1705b");
+          fill(cx - 3, cy - 6, 2, 2, "#fff0ce");
+          fill(cx + 3, cy - 8, 2, 2, "#fff0ce");
+          fill(cx - 8, cy - 2, 16, 2, "#874a40");
+        } else if (symbol === 2) {
+          polygon([[cx - 9, cy - 3], [cx, cy - 7], [cx + 8, cy - 3],
+            [cx + 2, cy + 5], [cx - 6, cy + 4]], "#6ca9be");
+          polygon([[cx + 7, cy - 3], [cx + 12, cy - 7], [cx + 11, cy + 2]], "#4d8198");
+          fill(cx - 5, cy - 2, 2, 2, "#fff1bd");
+          fill(cx - 4, cy - 2, 1, 1, "#293c4a");
+          fill(cx - 6, cy + 7, 9, 1, "#4d8198");
+        } else if (symbol === 3) {
+          fill(cx - 2, cy - 9, 4, 3, "#77b5ad");
+          fill(cx - 5, cy - 6, 10, 4, "#69a69e");
+          fill(cx - 8, cy - 2, 16, 5, "#5c9991");
+          fill(cx - 6, cy + 3, 12, 4, "#4e817d");
+          fill(cx - 3, cy + 7, 6, 3, "#3d6c6d");
+          fill(cx - 1, cy - 6, 2, 14, "#c5e1ca");
+          fill(cx + 3, cy - 4, 2, 2, "#a7cfc2");
+        } else {
+          fill(cx - 2, cy - 9, 4, 3, "#f2d176");
+          fill(cx - 5, cy - 6, 10, 4, "#e9be63");
+          fill(cx - 8, cy - 2, 16, 8, "#d89c51");
+          fill(cx - 5, cy + 6, 10, 3, "#bd7843");
+          fill(cx - 2, cy - 5, 2, 10, "#ffe9a0");
+          fill(cx + 1, cy - 2, 4, 2, "#f0d47a");
+        }
+      }
+
+      function startMemoryGame() {
+        const symbols = [0, 0, 1, 1, 2, 2, 3, 3, 4, 4];
+        for (let i = symbols.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [symbols[i], symbols[j]] = [symbols[j], symbols[i]];
+        }
+        memoryCards = symbols.map((symbol) => ({ symbol, faceUp: false, matched: false }));
+        flippedCards = [];
+        hideCardsAt = 0;
+        memoryOpen = true;
+        gameRoot.classList.add("memory-active");
+      }
+
+      function chooseMemoryCard(index) {
+        if (!memoryOpen || time < hideCardsAt) return;
+        const card = memoryCards[index];
+        if (!card || card.faceUp || card.matched) return;
+        card.faceUp = true;
+        flippedCards.push(index);
+        if (flippedCards.length < 2) return;
+
+        const [first, second] = flippedCards;
+        if (memoryCards[first].symbol === memoryCards[second].symbol) {
+          memoryCards[first].matched = true;
+          memoryCards[second].matched = true;
+          flippedCards = [];
+          if (memoryCards.every((item) => item.matched)) {
+            memoryComplete = true;
+            chestOpen = true;
+            memoryOpen = false;
+            gameRoot.classList.remove("memory-active");
+            unlockChestRewards();
+          }
+        } else {
+          hideCardsAt = time + 0.85;
+        }
+      }
+
+      function drawMemoryGame() {
+        ctx.globalAlpha = 0.78;
+        fill(0, 0, W, H, "#17243d");
+        ctx.globalAlpha = 1;
+        fill(38, 22, 404, 226, "#72523a");
+        fill(41, 25, 398, 220, "#f0dfb8");
+        fill(45, 29, 390, 212, "#fff4d8");
+        drawCanvasText("MEADOW MEMORY", W / 2, 45, 11, "#476448");
+        drawCanvasText("Find the five matching pairs", W / 2, 61, 7, "#718263");
+        const pairsFound = memoryCards.filter((card) => card.matched).length / 2;
+        drawCanvasText(`PAIRS ${pairsFound} / 5`, W / 2, 198, 8, "#6a5942");
+
+        for (let i = 0; i < memoryCards.length; i++) {
+          const card = memoryCards[i];
+          const column = i % CARD_COLUMNS;
+          const row = Math.floor(i / CARD_COLUMNS);
+          const x = CARD_START_X + column * (CARD_WIDTH + CARD_GAP);
+          const y = CARD_START_Y + row * (CARD_HEIGHT + CARD_GAP);
+          fill(x - 2, y - 2, CARD_WIDTH + 4, CARD_HEIGHT + 4, card.matched ? "#8bab6e" : "#b9a06d");
+          fill(x, y, CARD_WIDTH, CARD_HEIGHT, card.faceUp || card.matched ? "#fffdf1" : "#4f756d");
+          if (card.faceUp || card.matched) {
+            drawMemorySymbol(card.symbol, x, y);
+          } else {
+            fill(x + 4, y + 4, CARD_WIDTH - 8, CARD_HEIGHT - 8, "#63877a");
+            fill(x + 7, y + 7, 2, 2, "#9dba8b");
+            fill(x + CARD_WIDTH - 9, y + 7, 2, 2, "#9dba8b");
+            fill(x + 7, y + CARD_HEIGHT - 9, 2, 2, "#9dba8b");
+            fill(x + CARD_WIDTH - 9, y + CARD_HEIGHT - 9, 2, 2, "#9dba8b");
+            drawCanvasText("?", x + CARD_WIDTH / 2, y + CARD_HEIGHT / 2, 17, "#e6d9a8");
+          }
+        }
+        drawCanvasText("CLICK TWO CARDS TO FIND A PAIR", W / 2, 226, 7, "#718263");
+      }
+
+      function onMemoryPointerDown(event) {
+        if (!memoryOpen) return;
+        const bounds = canvas.getBoundingClientRect();
+        const x = (event.clientX - bounds.left) * W / bounds.width;
+        const y = (event.clientY - bounds.top) * H / bounds.height;
+        const column = Math.floor((x - CARD_START_X) / (CARD_WIDTH + CARD_GAP));
+        const row = Math.floor((y - CARD_START_Y) / (CARD_HEIGHT + CARD_GAP));
+        if (column < 0 || column >= CARD_COLUMNS || row < 0 || row >= 2) return;
+        const cardX = CARD_START_X + column * (CARD_WIDTH + CARD_GAP);
+        const cardY = CARD_START_Y + row * (CARD_HEIGHT + CARD_GAP);
+        if (x > cardX + CARD_WIDTH || y > cardY + CARD_HEIGHT) return;
+        chooseMemoryCard(row * CARD_COLUMNS + column);
+      }
+
+      function drawPlayer() {
+        const px = Math.round(player.x - camera) - 10;
+        const ground = terrainY(player.x);
+        const frame = player.frame;
+        const crouching = player.state === "crouch";
+        const bob = player.state === "idle" ? [0, 0, -1, -1][frame]
+          : player.state === "walk" ? [0, -1, 0, -1][frame]
+          : player.state === "run" ? [0, -1, 0, -2][frame]
+          : 0;
+        const py = Math.round(player.y) + bob;
+
+        ctx.save();
+        ctx.translate(px, py);
+        if (player.facing < 0) {
+          ctx.translate(20, 0);
+          ctx.scale(-1, 1);
+        }
+
+        const torsoDrop = crouching ? 6 : 0;
+        const torsoShift = player.state === "walk" ? [-1, 0, 1, 0][frame]
+          : player.state === "run" ? [-1, 1, 1, -1][frame]
+          : player.state === "jump" ? [-1, 0, 1, 0][frame]
+          : player.state === "idle" ? [0, 0, 1, 0][frame]
+          : 0;
+        const leftStride = player.state === "walk" ? [2, 0, -2, -1][frame]
+          : player.state === "run" ? [-3, -1, 3, 1][frame]
+          : player.state === "jump" ? [-1, 1, 2, -1][frame]
+          : 0;
+        const rightStride = player.state === "walk" ? [-2, 0, 2, 1][frame]
+          : player.state === "run" ? [3, 1, -3, -1][frame]
+          : player.state === "jump" ? [1, -1, -2, 1][frame]
+          : 0;
+        const leftLegLift = player.state === "jump" ? [4, 2, 1, 2][frame]
+          : player.state === "run" ? [0, 3, 4, 1][frame]
+          : player.state === "walk" ? [0, 1, 2, 1][frame]
+          : 0;
+        const rightLegLift = player.state === "jump" ? [1, 2, 4, 2][frame]
+          : player.state === "run" ? [4, 1, 0, 2][frame]
+          : player.state === "walk" ? [2, 1, 0, 1][frame]
+          : 0;
+        const leftArmSwing = player.state === "walk" ? [-2, -1, 2, 1][frame]
+          : player.state === "run" ? [3, -4, -3, 4][frame]
+          : player.state === "jump" ? [-3, 0, 2, 1][frame]
+          : player.state === "idle" ? [0, 1, 0, -1][frame]
+          : 0;
+        const rightArmSwing = player.state === "walk" ? [1, 2, -1, -2][frame]
+          : player.state === "run" ? [-3, 4, 3, -4][frame]
+          : player.state === "jump" ? [2, -1, -3, 0][frame]
+          : player.state === "idle" ? [0, -1, 0, 1][frame]
+          : 0;
+        const leftShoulderX = Math.max(0, Math.min(3, 1 + leftArmSwing));
+        const rightShoulderX = Math.max(16, Math.min(18, 16 + rightArmSwing));
+        const leftElbowBend = player.state === "walk" ? [1, 0, -1, 0][frame]
+          : player.state === "run" ? [2, 0, -2, 0][frame]
+          : player.state === "jump" ? [-2, 2, 3, -2][frame]
+          : 0;
+        const rightElbowBend = player.state === "walk" ? [0, -1, 0, 1][frame]
+          : player.state === "run" ? [-2, 0, 2, 0][frame]
+          : player.state === "jump" ? [1, -2, 2, 0][frame]
+          : 0;
+        const leftKneeShift = player.state === "walk" ? [1, 0, -1, 0][frame] : 0;
+        const rightKneeShift = -leftKneeShift;
+        const leftFootShift = player.state === "walk" ? [0, 1, 0, -1][frame] : 0;
+        const rightFootShift = -leftFootShift;
+
+        if (crouching) {
+          fill(4, -10, 6, 5, "#42647b");
+          fill(12, -10, 6, 5, "#42647b");
+          fill(2, -5, 7, 3, "#75513c");
+          fill(11, -5, 7, 3, "#75513c");
+        } else {
+          const leftFoot = leftStride + leftKneeShift + leftFootShift;
+          const rightFoot = rightStride + rightKneeShift + rightFootShift;
+          fill(4 + leftStride, -15 + leftLegLift, 4, 7, "#42647b");
+          fill(13 + rightStride, -15 + rightLegLift, 4, 7, "#547f91");
+          fill(4 + leftStride + leftKneeShift, -9 + leftLegLift, 3, 6, "#344f65");
+          fill(13 + rightStride + rightKneeShift, -9 + rightLegLift, 3, 6, "#42647b");
+          fill(3 + leftFoot, -3 + leftLegLift, 5, 3, "#75513c");
+          fill(14 + rightFoot, -3 + rightLegLift, 4, 3, "#634632");
+          fill(3 + leftFoot, -1 + leftLegLift, 5, 1, "#49372e");
+          fill(14 + rightFoot, -1 + rightLegLift, 4, 1, "#49372e");
+          fill(4 + leftFoot, -2 + leftLegLift, 2, 1, "#c18a57");
+          fill(15 + rightFoot, -2 + rightLegLift, 2, 1, "#c18a57");
+        }
+
+        ctx.save();
+        ctx.translate(torsoShift, torsoDrop);
+
+        // Two articulated arms sit on either side of the overall-clad torso.
+        if (crouching) {
+          fill(1, -27, 4, 8, "#b85e40");
+          fill(15, -27, 4, 8, "#d27a4d");
+        } else {
+          const leftElbow = leftShoulderX + leftElbowBend;
+          const rightElbow = rightShoulderX + rightElbowBend;
+          fill(leftShoulderX, -27, 4, 7, "#b85e40");
+          fill(leftElbow, -21, 3, 7, "#a94f37");
+          fill(leftElbow, -15, 3, 4, "#e6a76c");
+          fill(rightShoulderX, -27, 4, 7, "#d27a4d");
+          fill(rightElbow, -21, 3, 7, "#bd6846");
+          fill(rightElbow, -15, 3, 4, "#e6a76c");
+          fill(leftShoulderX, -21, 4, 1, "#f0bf83");
+          fill(rightShoulderX, -21, 4, 1, "#f0bf83");
+        }
+
+        // Shirt, bib, and straps make the farmer's clothes read clearly at a glance.
+        fill(4, -30, 12, 15, "#ca7148");
+        fill(6, -27, 8, 13, "#5489a0");
+        fill(4, -20, 12, 7, "#477a91");
+        fill(6, -29, 3, 10, "#e2b45d");
+        fill(13, -29, 3, 10, "#e2b45d");
+        fill(8, -24, 2, 2, "#f1d58a");
+        fill(12, -24, 2, 2, "#f1d58a");
+        fill(8, -21, 4, 3, "#426f84");
+        fill(9, -20, 1, 1, "#9cc3cc");
+        fill(7, -26, 1, 7, "#78a5b4");
+        fill(15, -25, 1, 5, "#385f76");
+        fill(7, -18, 1, 4, "#385f76");
+        fill(8, -33, 4, 4, "#e6a76c");
+        fill(8, -30, 4, 1, "#f0d7b6");
+        fill(8, -26, 1, 2, "#ffda8b");
+        fill(14, -26, 1, 2, "#ffda8b");
+        if (crouching) {
+          fill(4, -17, 4, 4, "#b85e40");
+          fill(10, -17, 4, 4, "#d27a4d");
+          fill(6, -15, 2, 4, "#e6a76c");
+          fill(12, -15, 2, 4, "#e6a76c");
+        }
+
+        // Separate hair, face, eyes, and straw hat finish the silhouette.
+        fill(4, -43, 14, 12, "#684632");
+        fill(6, -41, 10, 10, "#e8ac70");
+        fill(4, -37, 2, 4, "#d99562");
+        fill(16, -37, 2, 4, "#d99562");
+        fill(8, -37, 2, 2, "#403b32");
+        fill(13, -37, 2, 2, "#403b32");
+        fill(9, -37, 1, 1, "#fff0be");
+        fill(14, -37, 1, 1, "#fff0be");
+        fill(8, -39, 3, 1, "#684632");
+        fill(13, -39, 3, 1, "#684632");
+        fill(6, -34, 1, 1, "#dc8e68");
+        fill(11, -33, 2, 2, "#c77b53");
+        fill(9, -31, 4, 2, "#a95345");
+        fill(4, -46, 12, 6, "#d5a255");
+        fill(6, -52, 10, 8, "#d5a255");
+        fill(8, -52, 6, 2, "#e7c173");
+        fill(2, -46, 16, 4, "#90643d");
+        fill(7, -46, 8, 2, "#8c603b");
+        fill(6, -44, 8, 2, "#eed28a");
+        fill(7, -48, 7, 1, "#e6bf78");
+        fill(5, -47, 1, 1, "#f0d08a");
+        fill(15, -48, 1, 1, "#ad7846");
+        if (armorEquipped) {
+          fill(3 + leftStride, -16 + leftLegLift, 6, 8, "#667e8b");
+          fill(12 + rightStride, -16 + rightLegLift, 6, 8, "#667e8b");
+          fill(4 + leftStride, -15 + leftLegLift, 4, 6, "#b8c6c7");
+          fill(13 + rightStride, -15 + rightLegLift, 4, 6, "#b8c6c7");
+          fill(3, -18, 14, 5, "#647b87");
+          fill(4, -18, 12, 3, "#aab9bc");
+          fill(2, -29, 5, 8, "#778e98");
+          fill(13, -29, 5, 8, "#778e98");
+          fill(3, -28, 3, 5, "#b8c6c7");
+          fill(14, -28, 3, 5, "#b8c6c7");
+          fill(1, -24, 4, 7, "#8198a0");
+          fill(15, -24, 4, 7, "#8198a0");
+          fill(1, -18, 4, 4, "#b8c6c7");
+          fill(15, -18, 4, 4, "#b8c6c7");
+          fill(4, -31, 12, 15, "#708995");
+          fill(6, -29, 8, 11, "#bac8c8");
+          fill(8, -27, 4, 7, "#899fa5");
+          fill(9, -27, 2, 7, "#dce2d6");
+          fill(7, -25, 2, 2, "#e8c56d");
+          fill(11, -25, 2, 2, "#e8c56d");
+          fill(5, -19, 10, 2, "#d4b366");
+          fill(5, -45, 10, 6, "#697d88");
+          fill(6, -49, 8, 8, "#aebfc2");
+          fill(7, -51, 6, 4, "#8196a0");
+          fill(8, -48, 4, 2, "#536f7d");
+          fill(7, -42, 7, 2, "#dfbd67");
+          fill(3, -43, 3, 2, "#d9b866");
+          fill(12, -43, 3, 2, "#d9b866");
+          fill(2 + leftStride, -3 + leftLegLift, 7, 3, "#8198a0");
+          fill(12 + rightStride, -3 + rightLegLift, 7, 3, "#8198a0");
+          fill(3 + leftStride, -2 + leftLegLift, 5, 1, "#d9b866");
+          fill(13 + rightStride, -2 + rightLegLift, 5, 1, "#d9b866");
+        }
+        if (selectedSlot === 0) {
+          fill(20, -32, 2, 5, "#edf0d9");
+          fill(19, -28, 3, 13, "#a9bec1");
+          fill(20, -28, 1, 11, "#f0edcf");
+          fill(17, -16, 8, 2, "#d8b45f");
+          fill(19, -14, 4, 7, "#76503b");
+          fill(18, -8, 6, 2, "#4e392e");
+        }
+        ctx.restore();
+        ctx.restore();
+
+        if (!player.onGround) {
+          const shadowY = ground + 1;
+          ctx.globalAlpha = 0.2;
+          fill(px + 2, shadowY, 16, 2, "#355d3b");
+          ctx.globalAlpha = 1;
+        }
+      }
+
+      function drawRewardIcon(kind, x, y) {
+        ctx.save();
+        ctx.translate(Math.round(x), Math.round(y));
+        if (kind === "armor") {
+          fill(-8, -10, 16, 4, "#8198a0");
+          fill(-10, -6, 20, 12, "#aebfc0");
+          fill(-7, -4, 14, 8, "#d5d9c9");
+          fill(-3, -3, 6, 7, "#8198a0");
+          fill(-9, 6, 7, 8, "#778e98");
+          fill(2, 6, 7, 8, "#778e98");
+          fill(-6, 7, 3, 5, "#c2cdca");
+          fill(3, 7, 3, 5, "#c2cdca");
+          fill(-7, -15, 14, 4, "#8196a0");
+          fill(-5, -19, 10, 6, "#b8c7c7");
+          fill(-2, -18, 4, 2, "#536f7d");
+          fill(-2, 1, 4, 3, "#e6c46c");
+        } else if (kind === "sword") {
+          fill(-2, -15, 4, 19, "#dfe9df");
+          fill(-1, -18, 2, 4, "#fff5d5");
+          fill(-1, -13, 1, 14, "#f9f2d5");
+          fill(-7, 2, 14, 3, "#d9b25c");
+          fill(-2, 5, 4, 10, "#80583d");
+          fill(-4, 13, 8, 3, "#63432f");
+        } else {
+          fill(-8, -12, 16, 24, "#9a7548");
+          fill(-6, -10, 12, 20, "#fff0c8");
+          fill(-4, -6, 8, 2, "#b99b6d");
+          fill(-4, -1, 8, 2, "#b99b6d");
+          fill(-4, 4, 6, 2, "#b99b6d");
+        }
+        ctx.restore();
+      }
+
+      function drawRewardCinematic() {
+        const elapsed = time - rewardStartedAt;
+        const chestX = Math.round(CHEST_X - camera);
+        const chestY = terrainY(CHEST_X) - 25;
+        const fade = Math.max(0, 1 - elapsed / 2.8);
+
+        ctx.save();
+        ctx.globalAlpha = fade * (0.18 + (Math.sin(elapsed * 8) + 1) * 0.1);
+        polygon([[chestX - 40, chestY + 8], [chestX - 13, chestY - 5],
+          [chestX - 18, chestY - 85], [chestX + 1, chestY - 13],
+          [chestX + 18, chestY - 72], [chestX + 14, chestY - 4],
+          [chestX + 43, chestY + 8]], "#fff0a9");
+        fill(chestX - 20, chestY - 17, 40, 35, "rgba(255,235,156,.7)");
+        fill(chestX - 12, chestY - 9, 24, 20, "#fff5c3");
+
+        for (let i = 0; i < 12; i++) {
+          const angle = time * 2.3 + i * Math.PI / 6;
+          const radius = 12 + ((elapsed * 27 + i * 7) % 46);
+          const sparkX = chestX + Math.cos(angle) * radius;
+          const sparkY = chestY + Math.sin(angle) * radius * 0.72;
+          ctx.globalAlpha = fade * (0.35 + (i % 3) * 0.16);
+          fill(sparkX, sparkY, i % 3 === 0 ? 3 : 2, i % 3 === 0 ? 3 : 2,
+            i % 2 ? "#fff3bb" : "#ffd87a");
+        }
+
+        const swordSlot = inventorySlotCenter(0);
+        const noteSlot = inventorySlotCenter(1);
+        const rewards = [
+          { kind: "armor", delay: 0, targetX: player.x - camera, targetY: player.y - 36 },
+          { kind: "sword", delay: 0.25, targetX: swordSlot.x, targetY: swordSlot.y },
+          { kind: "note", delay: 0.5, targetX: noteSlot.x, targetY: noteSlot.y }
+        ];
+        for (const reward of rewards) {
+          const progress = (elapsed - reward.delay) / 1.65;
+          if (progress < 0 || progress > 1) continue;
+          const eased = progress * progress * (3 - 2 * progress);
+          const startX = chestX + (reward.kind === "armor" ? -5 : reward.kind === "sword" ? -8 : 8);
+          const startY = chestY - 11;
+          const x = startX + (reward.targetX - startX) * eased;
+          const y = startY + (reward.targetY - startY) * eased - Math.sin(progress * Math.PI) * 42;
+          ctx.globalAlpha = Math.min(1, progress * 5, (1 - progress) * 7);
+          fill(x - 13, y - 14, 26, 28, "rgba(255,230,142,.28)");
+          drawRewardIcon(reward.kind, x, y);
+        }
+
+        ctx.globalAlpha = fade;
+        drawCanvasText("A GIFT FOR THE BRAVE", W / 2, 72, 8, "#fff1bd");
+        ctx.restore();
+      }
+
+      function drawWorld() {
+        if (castleEntered) {
+          drawCastleInterior();
+          drawCheckpoint();
+          drawDragon();
+          drawPlayer();
+          if (finalVictory) drawCanvasText("THE DRAGON HAS FALLEN", W / 2, 55, 9, "#fff0b0");
+        } else {
+          drawSky();
+          drawFarHills();
+          drawCastleExterior();
+          drawTrees();
+          drawFence();
+          drawBushes();
+          drawGround();
+          drawFlowers();
+          drawSign(DIRECTION_SIGN_X, "walk");
+          drawSign(CHEST_SIGN_X, "chest");
+          drawSign(JUMP_SIGN_X, "jump");
+          drawSign(FOE_SIGN_X, "foe");
+          drawSign(CASTLE_SIGN_X, "castle");
+          drawChest(CHEST_X);
+          drawObstacles();
+          drawFoe();
+          drawCastleGuards();
+          drawCheckpoint();
+          if (!memoryComplete && player.onGround && Math.abs(player.x - CHEST_X) <= 56) {
+            const promptX = CHEST_X - camera;
+            fill(promptX - 37, terrainY(CHEST_X) - 48, 74, 19, "#f5e6bf");
+            fill(promptX - 35, terrainY(CHEST_X) - 46, 70, 15, "#fff8e4");
+            drawCanvasText("E  OPEN", promptX, terrainY(CHEST_X) - 39, 8, "#526c48");
+          }
+          if (Math.abs(player.x - CASTLE_ENTRY_X) <= 160) {
+            const gateX = CASTLE_ENTRY_X - camera;
+            const promptY = terrainY(CASTLE_ENTRY_X) - 73;
+            const prompt = time < castleHintUntil ? castleHint
+              : castleUnlocked ? "GATES OPEN · WALK RIGHT" : "DRAW SWORD TO CHALLENGE";
+            fill(gateX - 76, promptY - 9, 152, 18, "#f5e6bf");
+            drawCanvasText(prompt, gateX, promptY, 7, "#60452e");
+          }
+          drawPlayer();
+          const { altitude } = solarState();
+          if (altitude < 0) {
+            ctx.globalAlpha = -altitude * 0.51;
+            fill(0, 0, W, H, "#10244a");
+            ctx.globalAlpha = 1;
+          }
+          if (foeDefeated) drawFoeDissolve();
+          if (rewardCinematic) drawRewardCinematic();
+        }
+        if (memoryOpen) drawMemoryGame();
+      }
+
+      function movePlayerHorizontally(delta) {
+        const nextX = Math.max(12, player.x + delta);
+        if (!castleUnlocked && delta > 0 && nextX + 8 >= CASTLE_ENTRY_X) {
+          player.x = CASTLE_ENTRY_X - 9;
+          player.speed = 0;
+          return;
+        }
+        for (const obstacle of OBSTACLES) {
+          if (nextX + 8 <= obstacle.x || nextX - 8 >= obstacle.x + obstacle.width) continue;
+          const obstacleTop = terrainY(obstacle.x + obstacle.width / 2) - obstacle.height;
+          if (player.y > obstacleTop) {
+            player.x = delta > 0 ? obstacle.x - 9 : obstacle.x + obstacle.width + 9;
+            player.speed = 0;
+            return;
+          }
+        }
+        player.x = nextX;
+      }
+
+      function update(dt) {
+        time += dt;
+        if (playerDead) return;
+        if (finalVictory && victoryOverlay.hidden && time - dragonDefeatedAt >= DRAGON_ASH_DURATION) {
+          victoryOverlay.hidden = false;
+        }
+        if (rewardCinematic && time - rewardStartedAt >= 2.8) rewardCinematic = false;
+        if (memoryOpen && hideCardsAt && time >= hideCardsAt) {
+          for (const index of flippedCards) memoryCards[index].faceUp = false;
+          flippedCards = [];
+          hideCardsAt = 0;
+        }
+        if (knowledgeQuizOpen) {
+          knowledgeTimeLeft = Math.max(0, knowledgeTimeLeft - dt);
+          quizTimer.textContent = `${Math.ceil(knowledgeTimeLeft)}s`;
+          if (knowledgeTimeLeft === 0) killPlayer("The 120-second trial ran out. Try again.");
+        }
+        if (dragonTrialOpen) {
+          dragonTimeLeft = Math.max(0, dragonTimeLeft - dt);
+          dragonTimer.textContent = `${Math.ceil(dragonTimeLeft)}s`;
+          if (dragonTimeLeft === 0) {
+            killPlayer("The dragon's trial timer ran out. Return to the checkpoint.");
+          } else if (dragonShowingSequence && time >= dragonShowUntil) {
+            dragonShowingSequence = false;
+            renderDragonTrial();
+          }
+        }
+
+        const noteOpen = selectedSlot >= 0 && inventoryItems[selectedSlot] === "note";
+        const controlsLocked = memoryOpen || noteOpen || rewardCinematic || knowledgeQuizOpen ||
+          wordleOpen || dragonTrialOpen || finalVictory || playerDead;
+        const interactDown = keys.has("e");
+        if (interactDown && !interactWasDown && !memoryOpen && !memoryComplete &&
+          player.onGround && Math.abs(player.x - CHEST_X) <= 56) {
+          startMemoryGame();
+        }
+        interactWasDown = interactDown;
+
+        const left = !controlsLocked && keys.has("a");
+        const right = !controlsLocked && keys.has("d");
+        const crouching = !controlsLocked && keys.has("s") && player.onGround;
+        const running = keys.has("shift") && !crouching;
+        const direction = (right ? 1 : 0) - (left ? 1 : 0);
+        const targetSpeed = direction * (crouching ? 0.65 : running ? 2.05 : 1.12);
+        if (controlsLocked) {
+          player.speed = 0;
+        } else {
+          player.speed += (targetSpeed - player.speed) * Math.min(1, dt * 13);
+          if (Math.abs(player.speed) < 0.025) player.speed = 0;
+        }
+
+        if (direction) player.facing = direction;
+        if (!controlsLocked) {
+          movePlayerHorizontally(player.speed * dt * 60);
+        }
+
+        const jumpDown = !controlsLocked && keys.has(" ");
+        if (jumpDown && !jumpWasDown && player.onGround) {
+          player.vy = -5.15;
+          player.onGround = false;
+        }
+        jumpWasDown = jumpDown;
+
+        if (!player.onGround) {
+          player.vy += 0.24 * dt * 60;
+          player.y += player.vy * dt * 60;
+          const groundY = terrainY(player.x);
+          if (player.y >= groundY) {
+            player.y = groundY;
+            player.vy = 0;
+            player.onGround = true;
+          }
+        } else {
+          player.y = terrainY(player.x);
+        }
+
+        if (!castleEntered && castleUnlocked && player.x >= CASTLE_ENTRY_X) {
+          castleEntered = true;
+          player.x = CASTLE_INTERIOR_START;
+          player.y = terrainY(player.x);
+          player.vy = 0;
+          player.speed = 0;
+          player.onGround = true;
+          checkpointActive = true;
+          checkpointX = player.x;
+          checkpointInCastle = true;
+          checkpointNoticeUntil = time + 5;
+          clearSelectedItem();
+          keys.clear();
+        }
+
+        if (!foeActive && player.x >= FOE_TRIGGER_X) {
+          foeActive = true;
+          foeX = FOE_SPAWN_X;
+        }
+        if (foeActive && !foeDefeated && !knowledgeQuizOpen && !playerDead) {
+          const distance = player.x - foeX;
+          if (Math.abs(distance) > 27) {
+            foeX += Math.sign(distance) * Math.min(Math.abs(distance) - 27, FOE_SPEED * dt * 60);
+          }
+          foeAttacking = Math.abs(player.x - foeX) <= 31;
+          if (foeAttacking) {
+            maybeStartKnowledgeQuiz();
+            if (!knowledgeQuizOpen) {
+              health = Math.max(0, health - 4 * dt);
+              if (health === 0) killPlayer("The foe overwhelmed you. Try again.");
+            }
+          }
+        } else if (knowledgeQuizOpen || foeDefeated || playerDead) {
+          foeAttacking = false;
+        }
+
+        maybeStartWordle();
+        maybeStartDragonTrial();
+
+        if (controlsLocked) player.state = "idle";
+        else if (!player.onGround) player.state = "jump";
+        else if (crouching) player.state = "crouch";
+        else if (Math.abs(player.speed) > 1.55) player.state = "run";
+        else if (Math.abs(player.speed) > 0.16) player.state = "walk";
+        else player.state = "idle";
+
+        const frameRate = player.state === "run" ? 15 : player.state === "walk" ? 4 : player.state === "jump" ? 5 : player.state === "crouch" ? 3 : 2;
+        player.frame = Math.floor(time * frameRate) % 4;
+
+        const desiredCamera = Math.max(0, player.x - W * 0.5);
+        camera = Math.round(camera + (desiredCamera - camera) * Math.min(1, dt * 12));
+
+        const { phase, altitude, day } = solarState();
+        const skyName = altitude > 0.3 ? "SUNNY"
+          : altitude > -0.25 ? (phase >= 0.75 || phase < 0.25 ? "DAWN" : "DUSK")
+          : "NIGHT";
+        const dayText = `DAY ${String(day).padStart(2, "0")}`;
+        if (dayLabel.textContent !== dayText) dayLabel.textContent = dayText;
+        if (skyLabel.textContent !== skyName) skyLabel.textContent = skyName;
+        dayDot.classList.toggle("night", altitude < 0);
+        updateHealthDisplay();
+      }
+
+      function loop(timestamp) {
+        const dt = lastTime ? Math.min((timestamp - lastTime) / 1000, 0.05) : 0;
+        lastTime = timestamp;
+        update(dt);
+        drawWorld();
+        requestAnimationFrame(loop);
+      }
+
+      window.addEventListener("keydown", (event) => {
+        const key = event.key.toLowerCase();
+        if (event.repeat && (knowledgeQuizOpen || wordleOpen || dragonTrialOpen || /^[1-6]$/.test(key))) return;
+        if (playerDead) return;
+        if (wordleOpen) {
+          if (key === "enter") {
+            event.preventDefault();
+            submitWordleGuess();
+          } else if (key === "backspace") {
+            event.preventDefault();
+            removeWordleLetter();
+          } else if (/^[a-z]$/.test(key)) {
+            event.preventDefault();
+            addWordleLetter(key);
+          }
+          return;
+        }
+        if (dragonTrialOpen) {
+          if (["a", "d", "s", " "].includes(key)) {
+            event.preventDefault();
+            submitDragonAction(key);
+          }
+          return;
+        }
+        if (knowledgeQuizOpen) {
+          if (/^[1-4]$/.test(key)) {
+            event.preventDefault();
+            submitKnowledgeAnswer(Number(key) - 1);
+          }
+          return;
+        }
+        if (/^[1-6]$/.test(key)) {
+          event.preventDefault();
+          selectInventorySlot(Number(key) - 1);
+          return;
+        }
+        if (key === "escape") {
+          if (!noteOverlay.hidden) {
+            event.preventDefault();
+            selectInventorySlot(-1);
+          }
+          return;
+        }
+        if (key === " " || key === "a" || key === "s" || key === "d" || key === "e" || key === "shift") {
+          event.preventDefault();
+          keys.add(key);
+        }
+      });
+
+      window.addEventListener("keyup", (event) => {
+        keys.delete(event.key.toLowerCase());
+      });
+
+      window.addEventListener("blur", () => keys.clear());
+      noteCloseButton.addEventListener("click", () => selectInventorySlot(-1));
+      restartButton.addEventListener("click", restartFromCheckpoint);
+      playAgainButton.addEventListener("click", () => window.location.reload());
+      leaveGameButton.addEventListener("click", () => { window.location.href = "about:blank"; });
+      canvas.addEventListener("pointerdown", onMemoryPointerDown);
+      player.y = terrainY(player.x);
+      renderInventory();
+      updateHealthDisplay();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
